@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { act } from 'react'
+import { renderToString } from 'react-dom/server'
 import * as THREE from 'three'
 
 import { createRoot, useLoader, ObjectMap, extend } from '../src'
@@ -241,6 +242,28 @@ describe('useLoader', () => {
 
     // clear with the cache key removes the entry.
     useLoader.clear(TestLoader, SIGNED, CACHE_KEY)
+  })
+
+  it.each([
+    { urls: ['/a.glb', '/b.glb'], keys: ['a'] },
+    { urls: ['/a.glb'], keys: ['a', 'b'] },
+  ])('rejects mismatched cache keys before calling the loader (%#)', ({ urls, keys }) => {
+    class TestLoader extends THREE.Loader<string, string> {
+      loadAsync = vi.fn(async (url: string) => url)
+    }
+
+    const loader = new TestLoader()
+    const message = 'useLoader requires one cache key per input'
+
+    const Component = () => {
+      useLoader(loader, urls, undefined, undefined, keys)
+      return null
+    }
+
+    expect(() => renderToString(<Component />)).toThrow(message)
+    expect(() => useLoader.preload(loader, urls, undefined, undefined, keys)).toThrow(message)
+    expect(() => useLoader.clear(loader, urls, keys)).toThrow(message)
+    expect(loader.loadAsync).not.toHaveBeenCalled()
   })
 
   it('can abort loader with loadAsync and clears suspend', async () => {

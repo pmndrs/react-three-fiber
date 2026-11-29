@@ -4,6 +4,12 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 ---
 
+## Unreleased
+
+### Fixes
+
+- Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
+
 ## 10.0.0-alpha.6
 
 Alpha 6 makes WebGPU the default. `<Canvas>` from `@react-three/fiber` renders with

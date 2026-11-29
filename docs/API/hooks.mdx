@@ -233,6 +233,8 @@ By default the request URL is also the cache key. When the URL changes on every 
 const model = useLoader(GLTFLoader, signedUrl, undefined, undefined, '/model.glb')
 ```
 
+When loading several URLs, pass one key per URL in the same order. A mismatched count throws before any load or cache change.
+
 `preload` and `clear` accept the same cache key so the entries line up:
 
 ```jsx
