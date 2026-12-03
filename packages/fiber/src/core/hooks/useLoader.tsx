@@ -34,8 +34,11 @@ function getLoader<L extends LoaderLike | ConstructorRepresentation<LoaderLike>>
 }
 
 // Name the URL in load errors. A network failure only says "Failed to fetch", which doesn't
-// say which asset failed.
-const loadError = (input: string, error: unknown) => new Error(`Could not load ${input}: ${(error as Error)?.message}`)
+// say which asset failed. Image loaders reject with a DOM `Event`, which has no message.
+const loadError = (input: string, error: any) =>
+  Object.assign(new Error(`Could not load ${input}: ${error?.message || String(error?.type ?? error)}`), {
+    cause: error,
+  })
 
 function loadingFn<L extends LoaderLike | ConstructorRepresentation<LoaderLike>>(
   extensions?: Extensions<L>,
@@ -54,8 +57,9 @@ function loadingFn<L extends LoaderLike | ConstructorRepresentation<LoaderLike>>
           if (isObject3D(data?.scene)) Object.assign(data, buildGraph(data.scene))
           return data
         },
-        (error: unknown) => {
-          throw loadError(input, error)
+        (error: any) => {
+          // Keep aborts recognisable to `err.name === 'AbortError'` checks
+          throw error?.name === 'AbortError' ? error : loadError(input, error)
         },
       ) as Promise<LoaderResult<L>>
     }
