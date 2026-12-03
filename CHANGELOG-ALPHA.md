@@ -9,6 +9,7 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 ### Bug Fixes
 
 - `Canvas` keeps an event target that someone else connected (drei's `ScrollControls`) when it re-renders, and reconnects only when its own target changes ([#4047](https://github.com/pmndrs/react-three-fiber/pull/4047)).
+- A reconstructed object (changed `args`, or a new `object` on a `<primitive />`) keeps its place among its siblings instead of moving to the end of its parent's `children` ([#4035](https://github.com/pmndrs/react-three-fiber/pull/4035)).
 
 ## 10.0.0-alpha.6
 
