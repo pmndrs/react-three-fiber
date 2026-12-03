@@ -278,10 +278,12 @@ export function updateVisibilityHandlers(
 
   entry.handlers = handlers
 
-  // Occlusion may have been switched on by this update (e.g. onVisible added alongside onFramed)
-  if ((handlers.onOccluded || handlers.onVisible) && !internal.occlusionEnabled) {
+  // This update may have added the first occlusion handler (e.g. onVisible alongside onFramed). The
+  // object needs `occlusionTest` whether or not another object already enabled the system: three
+  // only queries objects that have it.
+  if (handlers.onOccluded || handlers.onVisible) {
     ;(object as any).occlusionTest = true
-    enableOcclusion(store)
+    if (!internal.occlusionEnabled) enableOcclusion(store)
   }
 
   return true

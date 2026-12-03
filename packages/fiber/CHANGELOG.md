@@ -1,5 +1,11 @@
 # @react-three/fiber
 
+## Unreleased
+
+### Bug Fixes
+
+- `onOccluded` / `onVisible` added to an already-tracked object fire when occlusion was already on.
+
 ## 10.0.0-alpha.6
 
 Full detail is in

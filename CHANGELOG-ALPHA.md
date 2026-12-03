@@ -4,6 +4,15 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 ---
 
+## Unreleased
+
+### Fixes
+
+- `onOccluded` or `onVisible` added to an object that was already tracked (by `onFramed`, say) now
+  fires on WebGPU when another object had already switched occlusion on. The handler update set
+  `occlusionTest` only when it was the one enabling the system, and three never queries an object
+  without it, so the new handler never heard of occlusion.
+
 ## 10.0.0-alpha.6
 
 Alpha 6 makes WebGPU the default. `<Canvas>` from `@react-three/fiber` renders with
