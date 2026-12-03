@@ -321,6 +321,10 @@ export function checkVisibility(state: RootState): void {
         if ((object as Mesh).geometry?.boundingSphere === null) {
           ;(object as Mesh).geometry?.computeBoundingSphere()
         }
+        // This runs before render, which is where three refreshes world matrices. Without this a
+        // newly mounted object is tested at the origin (an identity matrixWorld), so one placed out
+        // of view reported onFramed(true) and then onFramed(false) a frame later.
+        object.updateWorldMatrix(true, false)
         inFrustum = tempFrustum!.intersectsObject(object)
       }
       return inFrustum

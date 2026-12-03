@@ -12,6 +12,9 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
   fires on WebGPU when another object had already switched occlusion on. The handler update set
   `occlusionTest` only when it was the one enabling the system, and three never queries an object
   without it, so the new handler never heard of occlusion.
+- An object mounted out of view reports `onFramed(false)` / `onVisible(false)` from its first check.
+  The check runs before render, where three refreshes world matrices, so a new object was tested at
+  the origin and reported `true`, then `false` a frame later.
 
 ## 10.0.0-alpha.6
 

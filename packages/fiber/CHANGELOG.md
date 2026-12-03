@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 - `onOccluded` / `onVisible` added to an already-tracked object fire when occlusion was already on.
+- An object mounted out of view no longer reports `onFramed(true)` / `onVisible(true)` for one frame.
 
 ## 10.0.0-alpha.6
 
