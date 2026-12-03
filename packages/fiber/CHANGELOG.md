@@ -4,6 +4,10 @@
 
 ### Bug Fixes
 
+- `useLoader` names the URL when a loader's `loadAsync` rejects, keeping the original error as `cause` and rethrowing an `AbortError` as is (#4064).
+- Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
+- `onDoubleClick` fires in Chrome: a `dblclick`, which has no `pointerId`, reads the pointer that last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press (#4053).
+- Loading both the default and `/legacy` entry types no longer fails with `TS2320` under `skipLibCheck: false`: bare `<pMREMGenerator />` is no longer an ambient JSX element (#4032).
 - `onOccluded` / `onVisible` added to an already-tracked object fire when occlusion was already on.
 - An object mounted out of view no longer reports `onFramed(true)` / `onVisible(true)` for one frame.
 - `onFramed` / `onVisible` on a group or other object without geometry no longer throw every frame

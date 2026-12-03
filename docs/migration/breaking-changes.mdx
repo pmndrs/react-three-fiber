@@ -72,13 +72,14 @@ types without an error, so check for them.
 
 ## TypeScript and testing
 
-| Change                                                                 | What to do                                                                                           | Since   |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------- |
-| `act` is no longer re-exported.                                        | `import { act } from 'react'`.                                                                       | alpha.3 |
-| `advance()` takes only `(timestamp)`.                                  | Drop the extra arguments.                                                                            | alpha.3 |
-| `Mutable<P>` uses `-readonly`; `ObjectMap` is generic.                 | Affects code naming these types directly.                                                            | alpha.3 |
-| `@react-three/test-renderer`'s default entry mocks WebGPU.             | Test `/legacy` scenes with `@react-three/test-renderer/legacy`.                                      | alpha.6 |
-| `@react-three/eslint-plugin` exports flat configs; `eslint` is a peer. | `configs.recommended` in `eslint.config.js`; eslintrc uses `plugin:@react-three/legacy-recommended`. | alpha.6 |
+| Change                                                                                                                   | What to do                                                                                           | Since   |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------- |
+| `act` is no longer re-exported.                                                                                          | `import { act } from 'react'`.                                                                       | alpha.3 |
+| `advance()` takes only `(timestamp)`.                                                                                    | Drop the extra arguments.                                                                            | alpha.3 |
+| `Mutable<P>` uses `-readonly`; `ObjectMap` is generic.                                                                   | Affects code naming these types directly.                                                            | alpha.3 |
+| `@react-three/test-renderer`'s default entry mocks WebGPU.                                                               | Test `/legacy` scenes with `@react-three/test-renderer/legacy`.                                      | alpha.6 |
+| `@react-three/eslint-plugin` exports flat configs; `eslint` is a peer.                                                   | `configs.recommended` in `eslint.config.js`; eslintrc uses `plugin:@react-three/legacy-recommended`. | alpha.6 |
+| Bare `<pMREMGenerator />` is no longer an ambient JSX intrinsic on any entry; `ThreeElements['pMREMGenerator']` remains. | `const PMREM = extend(PMREMGenerator)`, then `<PMREM />`.                                            | beta.1  |
 
 ## Upgrading from an earlier v10 alpha
 

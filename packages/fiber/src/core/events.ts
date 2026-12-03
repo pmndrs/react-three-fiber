@@ -171,6 +171,9 @@ export function removeInteractivity(store: RootStore, object: THREE.Object3D) {
 }
 
 export function createEvents(store: RootStore) {
+  /** The pointer that pressed or clicked last; click-type events without a `pointerId` belong to it */
+  let lastPointerId = DEFAULT_POINTER_ID
+
   /** Calculates delta from initial click position */
   function calculateDistance(event: DomEvent, pointerId: number) {
     const { internal } = store.getState()
@@ -470,9 +473,31 @@ export function createEvents(store: RootStore) {
     }
   }
 
-  /** Clean up pointer state (called on pointerup/pointercancel) */
+  /**
+   * Pointers that went up, by id, with their `pointerType`. A touch gets a new `pointerId` for every
+   * contact, so an entry kept in `pointerMap` after its pointer went up would stay for the life of
+   * the root. It cannot go on `pointerup` itself: the `click`, `contextmenu` and `dblclick` that
+   * follow the release still read that press (its `initialClick` and `initialHits`). Once another
+   * pointer goes down, those events have fired, so the entries are dropped then.
+   */
+  const releasedPointers = new Map<number, string>()
+
+  /** Drops the state of pointers that went up before `pointerId` went down */
+  function forgetReleasedPointers(pointerId: number) {
+    const { internal } = store.getState()
+    releasedPointers.delete(pointerId)
+    for (const [id, pointerType] of releasedPointers) {
+      // A mouse or pen keeps its id and may still hover: its state stays until it leaves or is pressed
+      // again. A touch that went up is gone, so its hovers end here
+      if (pointerType !== 'touch' && internal.pointerMap.get(id)?.hovered.size) continue
+      cleanupPointer(id)
+    }
+  }
+
+  /** Clean up pointer state (called on pointercancel, and for released pointers on a later pointerdown) */
   function cleanupPointer(pointerId: number) {
     const { internal } = store.getState()
+    releasedPointers.delete(pointerId)
     const pointerState = internal.pointerMap.get(pointerId)
     if (pointerState) {
       // Fire pointer out for all hovered objects
@@ -567,7 +592,6 @@ export function createEvents(store: RootStore) {
     return function handleEvent(event: DomEvent) {
       const state = store.getState()
       const { onPointerMissed, onDragOverMissed, onDropMissed, internal, events } = state
-      const pointerId = getPointerId(event)
 
       // Store last event for events.update()
       internal.lastEvent.current = event
@@ -583,6 +607,11 @@ export function createEvents(store: RootStore) {
       const isPointerDown = name === 'onPointerDown'
       const isPointerUp = name === 'onPointerUp'
       const isWheel = name === 'onWheel'
+
+      // A MouseEvent `dblclick` (or older `click` / `contextmenu`) has no `pointerId`: use the last pointer (#4053)
+      const pointerId = isClickEvent && !('pointerId' in event) ? lastPointerId : getPointerId(event)
+      // `dblclick` follows the `click`, which names its pointer, rather than the last `pointerdown`
+      if (isPointerDown || (isClickEvent && 'pointerId' in event)) lastPointerId = pointerId
 
       // Frame-timed raycasting: defer pointer move if enabled and frameloop is 'always'
       // When frameloop is 'demand' or 'never', we must process immediately since the loop may not run
@@ -618,6 +647,7 @@ export function createEvents(store: RootStore) {
 
       // Save initial coordinates on pointer-down
       if (isPointerDown) {
+        forgetReleasedPointers(pointerId)
         const pointerState = getPointerState(internal, pointerId)
         pointerState.initialClick = [event.offsetX, event.offsetY]
         pointerState.initialHits = hits.map((hit) => hit.eventObject)
@@ -715,7 +745,8 @@ export function createEvents(store: RootStore) {
 
       // Note: Don't clear initialHits/initialClick on pointerUp!
       // The click event fires AFTER pointerUp and needs access to them.
-      // They get overwritten on the next pointerDown, which is correct behavior.
+      // They get overwritten on the pointer's next pointerDown, and dropped on another pointer's.
+      if (isPointerUp) releasedPointers.set(pointerId, (event as PointerEvent).pointerType ?? '')
     }
   }
 

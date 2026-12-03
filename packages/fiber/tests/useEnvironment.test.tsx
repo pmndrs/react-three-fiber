@@ -399,7 +399,9 @@ describe('useEnvironment', () => {
         const { error, texture } = await renderHook({ files: './broken.jpg' })
 
         expect(texture).toBeUndefined()
-        expect(error).toBe(failure)
+        // useLoader names the URL and keeps the decoder's own error as the cause.
+        expect((error as Error).message).toBe('Could not load ./broken.jpg: decode failed')
+        expect((error as Error).cause).toBe(failure)
         expect(revokeObjectURL).toHaveBeenCalledWith('blob:broken')
       } finally {
         Object.assign(URL, statics)

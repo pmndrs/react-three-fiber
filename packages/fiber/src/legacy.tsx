@@ -13,7 +13,13 @@ import { createRoot as createRootImpl } from './core/root'
 import { Canvas as CanvasImpl } from './web/Canvas'
 import { webglSupport } from './support/webgl'
 import type * as ReactThreeFiber from '../types/entries/legacy'
-import type { ReconcilerRoot, RendererProvider, ThreeElementsOf, RenderTargetOptions } from '#types'
+import type {
+  ReconcilerRoot,
+  RendererProvider,
+  ThreeElementsOf,
+  IntrinsicThreeElements,
+  RenderTargetOptions,
+} from '#types'
 export type { ReactThreeFiber }
 export type * from '../types/three'
 export * from './core'
@@ -123,6 +129,6 @@ export interface ThreeElements extends ThreeElementsOf<ThreeExports> {}
 // react/jsx-runtime and react/jsx-dev-runtime inherit React's IntrinsicElements
 declare module 'react' {
   namespace JSX {
-    interface IntrinsicElements extends ThreeElements {}
+    interface IntrinsicElements extends IntrinsicThreeElements<ThreeElements> {}
   }
 }
