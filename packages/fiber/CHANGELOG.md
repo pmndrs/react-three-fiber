@@ -8,6 +8,7 @@
 - An object mounted out of view no longer reports `onFramed(true)` / `onVisible(true)` for one frame.
 - `onFramed` / `onVisible` on a group or other object without geometry no longer throw every frame
   and silence visibility events for the whole root.
+- `<Environment frames={n}>` films `n` frames, not `n - 1`, and a re-render does not restart it.
 
 ## 10.0.0-alpha.6
 

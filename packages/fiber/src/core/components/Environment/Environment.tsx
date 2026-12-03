@@ -288,13 +288,22 @@ export function EnvironmentPortal({
     }
   }, [fbo])
 
+  // Frames filmed since the inputs below last changed. A ref, not a render-scoped variable: a
+  // re-render must not restart a finished environment.
+  const filmed = React.useRef(0)
+  const film = React.useCallback(() => {
+    const autoClear = renderer.autoClear
+    renderer.autoClear = true
+    camera.current.update(renderer as Parameters<CubeCamera['update']>[0], virtualScene)
+    renderer.autoClear = autoClear
+    filmed.current++
+  }, [renderer, virtualScene])
+
   React.useLayoutEffect(() => {
-    if (frames === 1) {
-      const autoClear = renderer.autoClear
-      renderer.autoClear = true
-      camera.current.update(renderer as Parameters<CubeCamera['update']>[0], virtualScene)
-      renderer.autoClear = autoClear
-    }
+    // New inputs: film them again, from the first frame
+    filmed.current = 0
+    // A static environment is filmed here, before the first frame renders with it
+    if (frames === 1) film()
     return setEnvProps(background, scene, defaultScene, fbo.texture, {
       backgroundBlurriness: blur ?? backgroundBlurriness,
       backgroundIntensity,
@@ -310,7 +319,7 @@ export function EnvironmentPortal({
     defaultScene,
     background,
     frames,
-    renderer,
+    film,
     blur,
     backgroundBlurriness,
     backgroundIntensity,
@@ -319,15 +328,8 @@ export function EnvironmentPortal({
     environmentRotation,
   ])
 
-  let count = 1
   useFrame(() => {
-    if (frames === Infinity || count < frames) {
-      const autoClear = renderer.autoClear
-      renderer.autoClear = true
-      camera.current.update(renderer as Parameters<CubeCamera['update']>[0], virtualScene)
-      renderer.autoClear = autoClear
-      count++
-    }
+    if (frames === Infinity || filmed.current < frames) film()
   })
 
   return (

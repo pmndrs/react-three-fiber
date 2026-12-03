@@ -20,6 +20,10 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
   threw inside the per-frame visibility job, so no object on that root got visibility events at
   all. Such an object is now in view while the bounds of what it contains are, or while its
   position is when it contains no geometry.
+- `<Environment frames={n}>` with children films `n` frames. It filmed `n - 1` for any `n` above 1
+  (so `frames={2}` filmed once), and the count lived in a render-scoped variable, so any re-render
+  of the component started a finished environment filming again. The count now restarts only when
+  what the environment films or how it is applied changes.
 
 ## 10.0.0-alpha.6
 
