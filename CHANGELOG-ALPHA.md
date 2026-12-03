@@ -8,6 +8,10 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 ### Bug Fixes
 
+- `Canvas` keeps an event target that someone else connected (drei's `ScrollControls`) when it re-renders, and reconnects only when its own target changes ([#4047](https://github.com/pmndrs/react-three-fiber/pull/4047)).
+- A reconstructed object (changed `args`, or a new `object` on a `<primitive />`) keeps its place among its siblings instead of moving to the end of its parent's `children` ([#4035](https://github.com/pmndrs/react-three-fiber/pull/4035)).
+- Unmounting a root commits once, flushing effect cleanups before the teardown instead of committing again, so React Refresh no longer keeps an unmounted root's scene and renderer in development; the teardown also completes under fake timers ([#4058](https://github.com/pmndrs/react-three-fiber/pull/4058), [#4054](https://github.com/pmndrs/react-three-fiber/issues/4054)).
+- The per-pointer event state no longer grows by one entry per touch: a pointer that went up is dropped when another pointer goes down, after the `click`, `contextmenu` and `dblclick` that follow its release; a touch's hovers end then too, while a mouse or pen still hovering keeps its state.
 - `useLoader` names the URL when a loader's `loadAsync` rejects (`Could not load <url>: Failed to fetch`), keeping the original error as `cause` and rethrowing an `AbortError` as is ([#4064](https://github.com/pmndrs/react-three-fiber/issues/4064)).
 - Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
 - `onDoubleClick` fires in Chrome: a `dblclick` has no `pointerId`, so it reads the pointer that last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press ([#4053](https://github.com/pmndrs/react-three-fiber/issues/4053)).
