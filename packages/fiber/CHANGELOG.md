@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-### Fixes
+### Bug Fixes
 
 - Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
+- `onDoubleClick` fires in Chrome: a `dblclick`, which has no `pointerId`, reads the pointer that
+  pressed last instead of pointer 0 (#4053).
 
 ## 10.0.0-alpha.6
 
