@@ -132,7 +132,7 @@ function CanvasImpl({
   if (error) throw error
 
   const root = React.useRef<ReconcilerRoot<HTMLCanvasElement>>(null!)
-  const [gate, waitFor] = useGate()
+  const waitFor = useGate()
   const rootState = React.useRef<RootState | null>(null)
   // The target this Canvas itself connected. Others (drei ScrollControls) may connect their own
   const connectedTarget = React.useRef<Element | null>(null)
@@ -399,7 +399,6 @@ function CanvasImpl({
           </canvas>
         </div>
       )}
-      {gate}
     </div>
   )
 }
