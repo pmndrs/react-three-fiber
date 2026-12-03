@@ -40,6 +40,10 @@ export function Scene() {
   )
 }
 
+// The one element whose class differs between the entries is left out of the ambient JSX map
+// @ts-expect-error bare <pMREMGenerator /> is not an ambient intrinsic element
+export const BarePMREM = () => <pMREMGenerator />
+
 void [mesh, legacyMesh]
 
 export type { HasMeshElement, KeepsPMREMOnDefault, KeepsPMREMOnLegacy, AugmentsThroughJSX }

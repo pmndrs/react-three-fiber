@@ -1023,6 +1023,21 @@ describe('events', () => {
       expect(handleDoubleClick).toHaveBeenCalledTimes(1)
     })
 
+    it('measures delta from the press of the pointer it reads', async () => {
+      const handleDoubleClick = vi.fn()
+      await renderMesh({ onDoubleClick: handleDoubleClick })
+
+      // Pointer 0 pressed far away earlier; the dblclick lands 10px from pointer 1's press
+      await act(async () => {
+        press(0, off)
+        press(1)
+        fireEvent(getContainer(), createMouseEvent('dblclick', { ...at, offsetX: at.offsetX + 10 }))
+      })
+
+      expect(handleDoubleClick).toHaveBeenCalledTimes(1)
+      expect(handleDoubleClick.mock.calls[0][0].delta).toBe(10)
+    })
+
     it('fires onClick and onContextMenu sent as MouseEvents', async () => {
       const handleClick = vi.fn()
       const handleContextMenu = vi.fn()
