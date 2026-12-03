@@ -1,5 +1,12 @@
 # @react-three/fiber
 
+## Unreleased
+
+### Bug Fixes
+
+- `<Canvas>` mounts the scene as soon as an async renderer (WebGPU, or an async `gl` / `renderer`
+  factory) is ready, instead of up to 300ms later (#4063).
+
 ## 10.0.0-alpha.6
 
 Full detail is in

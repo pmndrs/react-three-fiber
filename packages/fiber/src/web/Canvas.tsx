@@ -132,7 +132,7 @@ function CanvasImpl({
   if (error) throw error
 
   const root = React.useRef<ReconcilerRoot<HTMLCanvasElement>>(null!)
-  const [gate, waitFor] = useGate()
+  const waitFor = useGate()
   const rootState = React.useRef<RootState | null>(null)
   const eventTarget = () => (eventSource ? (isRef(eventSource) ? eventSource.current : eventSource) : divRef.current)
   const pointerMissed = React.useCallback(
@@ -393,7 +393,6 @@ function CanvasImpl({
           </canvas>
         </div>
       )}
-      {gate}
     </div>
   )
 }

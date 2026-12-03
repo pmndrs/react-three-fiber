@@ -4,6 +4,17 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 ---
 
+## Unreleased
+
+### Fixes
+
+- `<Canvas>` mounts the scene as soon as an async renderer is ready: every WebGPU canvas, whose
+  renderer awaits `init()`, and any async `gl` / `renderer` factory. It waited for the renderer in
+  a `<Suspense>` boundary whose `null` fallback committed first, so react-dom held the reveal for its
+  300ms fallback throttle and `onCreated` and the scene came up to 300ms after the renderer was
+  ready. Canvas now re-renders from the promise instead, without a boundary
+  ([#4063](https://github.com/pmndrs/react-three-fiber/issues/4063)).
+
 ## 10.0.0-alpha.6
 
 Alpha 6 makes WebGPU the default. `<Canvas>` from `@react-three/fiber` renders with

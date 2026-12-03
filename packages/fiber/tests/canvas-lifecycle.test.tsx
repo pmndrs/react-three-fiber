@@ -525,6 +525,42 @@ describe('master Canvas lifecycle regressions', () => {
       expect(state.get().events.connected).toBeInstanceOf(HTMLDivElement)
     })
 
+    // react-dom holds a Suspense retry until 300ms after that boundary showed its fallback, and act()
+    // skips that hold, so the renderer resolves outside act here
+    it('mounts the scene without waiting out the Suspense reveal throttle (#4063)', async () => {
+      const resolvers: (() => void)[] = []
+      const onCreated = vi.fn()
+      const createRenderer = vi.fn(async (props) => {
+        await new Promise<void>((resolve) => resolvers.push(resolve))
+        return new THREE.WebGLRenderer(props)
+      })
+      const renderer = await act(async () =>
+        render(
+          <React.StrictMode>
+            <Canvas gl={createRenderer} onCreated={onCreated}>
+              <group />
+            </Canvas>
+            <Canvas gl={createRenderer} onCreated={onCreated}>
+              <group />
+            </Canvas>
+          </React.StrictMode>,
+        ),
+      )
+      expect(createRenderer).toHaveBeenCalledTimes(2)
+
+      const actEnvironment = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT
+      ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false
+      try {
+        resolvers.forEach((resolve) => resolve())
+        await vi.waitFor(() => expect(onCreated).toHaveBeenCalledTimes(2), { timeout: 150, interval: 5 })
+      } finally {
+        ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = actEnvironment
+      }
+      for (const [state] of onCreated.mock.calls) expect(state.scene.children).toHaveLength(2)
+
+      await act(async () => renderer.unmount())
+    })
+
     testActivity('retains a renderer that resolves while hidden and mounts the scene when shown', async () => {
       let ready!: () => void
       let gl!: THREE.WebGLRenderer
