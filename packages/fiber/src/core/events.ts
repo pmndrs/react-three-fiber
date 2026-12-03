@@ -171,6 +171,9 @@ export function removeInteractivity(store: RootStore, object: THREE.Object3D) {
 }
 
 export function createEvents(store: RootStore) {
+  /** The pointer that pressed or clicked last; click-type events without a `pointerId` belong to it */
+  let lastPointerId = DEFAULT_POINTER_ID
+
   /** Calculates delta from initial click position */
   function calculateDistance(event: DomEvent, pointerId: number) {
     const { internal } = store.getState()
@@ -589,7 +592,6 @@ export function createEvents(store: RootStore) {
     return function handleEvent(event: DomEvent) {
       const state = store.getState()
       const { onPointerMissed, onDragOverMissed, onDropMissed, internal, events } = state
-      const pointerId = getPointerId(event)
 
       // Store last event for events.update()
       internal.lastEvent.current = event
@@ -605,6 +607,11 @@ export function createEvents(store: RootStore) {
       const isPointerDown = name === 'onPointerDown'
       const isPointerUp = name === 'onPointerUp'
       const isWheel = name === 'onWheel'
+
+      // A MouseEvent `dblclick` (or older `click` / `contextmenu`) has no `pointerId`: use the last pointer (#4053)
+      const pointerId = isClickEvent && !('pointerId' in event) ? lastPointerId : getPointerId(event)
+      // `dblclick` follows the `click`, which names its pointer, rather than the last `pointerdown`
+      if (isPointerDown || (isClickEvent && 'pointerId' in event)) lastPointerId = pointerId
 
       // Frame-timed raycasting: defer pointer move if enabled and frameloop is 'always'
       // When frameloop is 'demand' or 'never', we must process immediately since the loop may not run

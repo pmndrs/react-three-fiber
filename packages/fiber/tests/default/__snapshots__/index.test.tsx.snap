@@ -22,6 +22,7 @@ exports[`exports > matches public API 1`] = `
   "FromRefMarker",
   "GeometryProps",
   "GeometryTransformProps",
+  "IntrinsicThreeElements",
   "IsObject",
   "Layers",
   "MappedTextureType",
