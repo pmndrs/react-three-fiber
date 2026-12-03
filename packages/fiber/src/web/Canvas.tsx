@@ -135,7 +135,7 @@ function CanvasImpl({
   const [gate, waitFor] = useGate()
   const rootState = React.useRef<RootState | null>(null)
   // The target this Canvas itself connected. Others (drei ScrollControls) may connect their own
-  const connectedTarget = React.useRef<HTMLElement | null>(null)
+  const connectedTarget = React.useRef<Element | null>(null)
   const eventTarget = () => (eventSource ? (isRef(eventSource) ? eventSource.current : eventSource) : divRef.current)
   const pointerMissed = React.useCallback(
     (...args: Parameters<NonNullable<typeof onPointerMissed>>) => handlePointerMissed.current?.(...args),
