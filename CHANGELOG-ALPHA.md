@@ -10,6 +10,7 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 - `Canvas` keeps an event target that someone else connected (drei's `ScrollControls`) when it re-renders, and reconnects only when its own target changes ([#4047](https://github.com/pmndrs/react-three-fiber/pull/4047)).
 - A reconstructed object (changed `args`, or a new `object` on a `<primitive />`) keeps its place among its siblings instead of moving to the end of its parent's `children` ([#4035](https://github.com/pmndrs/react-three-fiber/pull/4035)).
+- Unmounting a root commits once, flushing effect cleanups before the teardown instead of committing again, so React Refresh no longer keeps an unmounted root's scene and renderer in development; the teardown also completes under fake timers ([#4058](https://github.com/pmndrs/react-three-fiber/pull/4058), [#4054](https://github.com/pmndrs/react-three-fiber/issues/4054)).
 
 ## 10.0.0-alpha.6
 
