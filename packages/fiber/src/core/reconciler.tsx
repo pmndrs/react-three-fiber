@@ -417,8 +417,12 @@ function swapReconstructedInstances(): void {
     if (instance.type !== 'primitive') disposeOnIdle(instance.object)
   }
 
+  // Siblings that still hold their old, detached object
+  const pending = new Set(reconstructed.map(([instance]) => instance))
+
   // Update instance
   for (const [instance, props, fiber] of reconstructed) {
+    pending.delete(instance)
     instance.props = props
 
     const parent = instance.parent
@@ -440,6 +444,25 @@ function swapReconstructedInstances(): void {
         attach(parent, instance)
       } else if (isObject3D(instance.object) && isObject3D(parent.object)) {
         parent.object.add(instance.object)
+
+        // Keep the object's place among its siblings: insert it before the next one already in the scene
+        const index = parent.children.indexOf(instance)
+        let next: Instance | undefined
+        if (index !== -1) {
+          for (let i = index + 1; i < parent.children.length; i++) {
+            const sibling = parent.children[i]
+            if (!pending.has(sibling) && !sibling.props.attach && sibling.object?.parent === parent.object) {
+              next = sibling
+              break
+            }
+          }
+        }
+        const children = parent.object.children
+        const current = children.indexOf(instance.object)
+        if (next && current !== -1) {
+          children.splice(current, 1)
+          children.splice(children.indexOf(next.object), 0, instance.object)
+        }
       }
 
       for (const child of instance.children) {

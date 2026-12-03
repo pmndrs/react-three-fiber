@@ -11,6 +11,7 @@ import {
   flushSync,
   useThree,
   unmountComponentAtNode,
+  _roots,
   type GLProps,
 } from '../src/index'
 import { suspend } from 'suspend-react'
@@ -421,6 +422,128 @@ describe('renderer', () => {
         if (settle === 'reject') expect(warn).toHaveBeenCalledWith(expect.any(String), failure)
       },
     )
+
+    it('runs effect cleanups while the root is still live', async () => {
+      const store = await act(async () => (await root.configure({ frameloop: 'never' })).render(null))
+      const dispose = jest.spyOn(store.getState().gl, 'dispose')
+      const seen: { registered: boolean; active: boolean; disposed: boolean }[] = []
+      function Child() {
+        React.useEffect(
+          () => () => {
+            seen.push({
+              registered: _roots.has(canvas),
+              active: store.getState().internal.active,
+              disposed: dispose.mock.calls.length > 0,
+            })
+          },
+          [],
+        )
+        return null
+      }
+      await act(async () => root.render(<Child />))
+      const callback = jest.fn()
+
+      await act(async () => unmountComponentAtNode(canvas, callback))
+
+      expect(seen).toEqual([{ registered: true, active: true, disposed: false }])
+      // Teardown is complete when act returns
+      expect(_roots.has(canvas)).toBe(false)
+      expect(dispose).toHaveBeenCalledTimes(1)
+      expect(callback).toHaveBeenCalledTimes(1)
+    })
+
+    it('completes teardown under fake timers', async () => {
+      jest.useFakeTimers()
+      try {
+        const store = await act(async () => (await root.configure({ frameloop: 'never' })).render(null))
+        const dispose = jest.spyOn(store.getState().gl, 'dispose')
+        const cleanup = jest.fn()
+        function Child() {
+          React.useEffect(() => cleanup, [])
+          return null
+        }
+        await act(async () => root.render(<Child />))
+        const callback = jest.fn()
+
+        await act(async () => unmountComponentAtNode(canvas, callback))
+
+        expect(cleanup).toHaveBeenCalledTimes(1)
+        expect(_roots.has(canvas)).toBe(false)
+        expect(dispose).toHaveBeenCalledTimes(1)
+        expect(callback).toHaveBeenCalledTimes(1)
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    it('does not tear down a root created again right after the unmount commit', async () => {
+      const unmounted = jest.fn()
+      function Child() {
+        React.useLayoutEffect(() => unmounted, [])
+        return null
+      }
+      const store = await act(async () => (await root.configure({ frameloop: 'never' })).render(<Child />))
+      const dispose = jest.spyOn(store.getState().gl, 'dispose')
+      const object = new THREE.Group()
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+
+      await act(async () => {
+        // A sync update commits before flushSync returns, so the old unmount's teardown is still queued
+        flushSync(() => root.unmount())
+        expect(unmounted).toHaveBeenCalledTimes(1)
+        expect(_roots.has(canvas)).toBe(true)
+        root = createRoot(canvas)
+        root.render(<primitive object={object} />)
+      })
+
+      expect(warn).toHaveBeenCalledWith('R3F.createRoot should only be called once!')
+      expect(_roots.has(canvas)).toBe(true)
+      expect(dispose).not.toHaveBeenCalled()
+      expect(store.getState().scene.children).toEqual([object])
+    })
+
+    it('reports no commit for the root after it unmounts', async () => {
+      const commits: unknown[] = []
+      const global = globalThis as { __REACT_DEVTOOLS_GLOBAL_HOOK__?: unknown }
+      const previous = global.__REACT_DEVTOOLS_GLOBAL_HOOK__
+      // The reconciler connects to the hook when it is created, so load a fresh copy of fiber
+      global.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+        supportsFiber: true,
+        renderers: new Map(),
+        inject: () => 1,
+        checkDCE() {},
+        onCommitFiberRoot: (_id: number, fiberRoot: unknown) => commits.push(fiberRoot),
+        onCommitFiberUnmount() {},
+        onPostCommitFiberRoot() {},
+      }
+      let fiber!: typeof import('../src/index')
+      let react!: typeof import('react')
+      // A second copy of three warns that it is imported twice
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      try {
+        jest.isolateModules(() => {
+          react = require('react')
+          fiber = require('../src/index')
+        })
+      } finally {
+        global.__REACT_DEVTOOLS_GLOBAL_HOOK__ = previous
+        warn.mockRestore()
+      }
+
+      const target = document.createElement('canvas')
+      const isolated = fiber.createRoot(target)
+      await react.act(async () => (await isolated.configure({ frameloop: 'never' })).render(null))
+      const fiberRoot = fiber._roots.get(target)!.fiber
+      expect(commits).toContain(fiberRoot)
+
+      await react.act(async () => isolated.unmount())
+      const unmountCommit = commits.lastIndexOf(fiberRoot)
+      await react.act(async () => {})
+
+      expect(fiber._roots.has(target)).toBe(false)
+      expect(commits.lastIndexOf(fiberRoot)).toBe(unmountCommit)
+      expect(commits.filter((root) => root === fiberRoot)).toHaveLength(2)
+    })
   })
 
   it('should render empty JSX', async () => {
@@ -754,6 +877,55 @@ describe('renderer', () => {
     expect(ref.current!.material).not.toBeInstanceOf(THREE.MeshStandardMaterial)
     expect(ref.current!.children[0]).toBe(child.current)
     expect(ref.current!.userData.attach).toBe(attachedChild.current)
+  })
+
+  it('should keep the order of siblings when reconstructing an instance', async () => {
+    const group = React.createRef<THREE.Group>()
+    const second = React.createRef<THREE.Mesh>()
+
+    const Test = ({ geometry }: { geometry?: THREE.BufferGeometry }) => (
+      <group ref={group}>
+        <mesh name="first" />
+        <mesh name="second" ref={second} args={[geometry]} />
+        <mesh name="third" />
+      </group>
+    )
+
+    await act(async () => root.render(<Test />))
+    expect(group.current!.children.map((child) => child.name)).toEqual(['first', 'second', 'third'])
+
+    const geometry = new THREE.BoxGeometry()
+    await act(async () => root.render(<Test geometry={geometry} />))
+    expect(second.current!.geometry).toBe(geometry)
+    expect(group.current!.children.map((child) => child.name)).toEqual(['first', 'second', 'third'])
+    expect(group.current!.children[1]).toBe(second.current)
+  })
+
+  it('should keep the order of adjacent siblings reconstructed in the same commit', async () => {
+    const group = React.createRef<THREE.Group>()
+    const second = React.createRef<THREE.Mesh>()
+    const third = React.createRef<THREE.Mesh>()
+
+    const Test = ({ geometry }: { geometry?: THREE.BufferGeometry }) => (
+      <group ref={group}>
+        <mesh name="first" />
+        <mesh name="second" ref={second} args={[geometry]} />
+        <mesh name="third" ref={third} args={[geometry]} />
+        <mesh name="fourth" />
+      </group>
+    )
+
+    await act(async () => root.render(<Test />))
+    const before = [second.current, third.current]
+
+    const geometry = new THREE.BoxGeometry()
+    await act(async () => root.render(<Test geometry={geometry} />))
+    expect(second.current).not.toBe(before[0])
+    expect(third.current).not.toBe(before[1])
+    expect(second.current!.geometry).toBe(geometry)
+    expect(third.current!.geometry).toBe(geometry)
+    expect(group.current!.children.map((child) => child.name)).toEqual(['first', 'second', 'third', 'fourth'])
+    expect(group.current!.children.slice(1, 3)).toEqual([second.current, third.current])
   })
 
   it('should handle the object prop reactively', async () => {
