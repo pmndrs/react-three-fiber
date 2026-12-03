@@ -37,9 +37,7 @@ export default defineConfig({
        * and floor them with ~0.5–1% headroom so neither leg flakes.
        *
        * Raise these as coverage improves; never lower one to make a build pass. These are
-       * global totals; the ~80% lines goal for `src/core` is met at the directory level, but the
-       * weakest files there are `Environment.tsx`, `visibility.ts` and `useEnvironment.tsx`, all of
-       * which ship stable and need real tests.
+       * global totals; the ~80% lines goal for `src/core` is met at the directory level.
        *
        * Statements/branches read low because v8 counts every bundled three.js expression that the
        * suite touches; `lines` is the meaningful figure for R3F's own code.
