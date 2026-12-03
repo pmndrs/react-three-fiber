@@ -378,17 +378,28 @@ const useGroundProjectedEnvImpl = () =>
  * ```
  */
 function EnvironmentGround(props: EnvironmentProps) {
-  const textureDefault = useEnvironment(props)
-  const texture = props.map || textureDefault
+  // A `map` is projected as given. Loading as well would fetch `files`, which default to six cube
+  // faces the app never asked for.
+  return props.map ? <EnvironmentGroundProjection {...props} map={props.map} /> : <EnvironmentGroundLoaded {...props} />
+}
 
-  const GroundProjectedEnvImpl = useGroundProjectedEnvImpl()
-  React.useMemo(() => extend({ GroundProjectedEnvImpl }), [GroundProjectedEnvImpl])
+function EnvironmentGroundLoaded(props: EnvironmentProps) {
+  const texture = useEnvironment(props)
 
   React.useEffect(() => {
     return () => {
-      textureDefault.dispose()
+      texture.dispose()
     }
-  }, [textureDefault])
+  }, [texture])
+
+  return <EnvironmentGroundProjection {...props} map={texture} />
+}
+
+function EnvironmentGroundProjection(props: EnvironmentProps & { map: Texture }) {
+  const texture = props.map
+
+  const GroundProjectedEnvImpl = useGroundProjectedEnvImpl()
+  React.useMemo(() => extend({ GroundProjectedEnvImpl }), [GroundProjectedEnvImpl])
 
   const height = (props.ground as any)?.height ?? 15
   const radius = (props.ground as any)?.radius ?? 60
@@ -404,7 +415,7 @@ function EnvironmentGround(props: EnvironmentProps) {
   // declaration with a different signature would break every app that has both installed.
   return (
     <>
-      <EnvironmentMap {...props} map={texture} />
+      <EnvironmentMap {...props} />
       {React.createElement('groundProjectedEnvImpl', { args, scale })}
     </>
   )

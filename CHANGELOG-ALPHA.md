@@ -24,6 +24,9 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
   (so `frames={2}` filmed once), and the count lived in a render-scoped variable, so any re-render
   of the component started a finished environment filming again. The count now restarts only when
   what the environment films or how it is applied changes.
+- `<Environment ground map={texture}>` projects the texture without loading anything else. It also
+  loaded `files`, which default to six cube faces (`/px.png` ...) the app never asked for, and
+  threw wherever those were not served.
 
 ## 10.0.0-alpha.6
 
