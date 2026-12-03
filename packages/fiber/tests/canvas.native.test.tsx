@@ -129,22 +129,25 @@ describe('native Canvas', () => {
 
   it('reports the canvas client size in points, like touch locations', async () => {
     const pixelRatio = jest.spyOn(PixelRatio, 'get').mockReturnValue(2)
-    let state!: RootState
-    await act(async () =>
-      render(
-        <Canvas frameloop="never" onCreated={(created) => (state = created)}>
-          <group />
-        </Canvas>,
-      ),
-    )
-    const canvas = state.gl.domElement
-    const context = state.gl.getContext()
+    try {
+      let state!: RootState
+      await act(async () =>
+        render(
+          <Canvas frameloop="never" onCreated={(created) => (state = created)}>
+            <group />
+          </Canvas>,
+        ),
+      )
+      const canvas = state.gl.domElement
+      const context = state.gl.getContext()
 
-    // Controls divide touch deltas (in points) by these, so they must not be in drawing buffer pixels
-    expect(canvas.clientWidth).toBe(context.drawingBufferWidth / 2)
-    expect(canvas.clientHeight).toBe(context.drawingBufferHeight / 2)
-    pixelRatio.mockRestore()
-    await act(async () => render(null))
+      // Controls divide touch deltas (in points) by these, so they must not be in drawing buffer pixels
+      expect(canvas.clientWidth).toBe(context.drawingBufferWidth / 2)
+      expect(canvas.clientHeight).toBe(context.drawingBufferHeight / 2)
+    } finally {
+      await act(async () => render(null))
+      pixelRatio.mockRestore()
+    }
   })
 
   it('should forward ref', async () => {
