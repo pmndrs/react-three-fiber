@@ -14,12 +14,9 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
   original error as `cause`. An `AbortError` is rethrown as is
   ([#4064](https://github.com/pmndrs/react-three-fiber/issues/4064)).
 - Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
-- `onDoubleClick` fires in Chrome. `dblclick` is a `MouseEvent` with no `pointerId`, so it read the
-  press state of pointer 0, where only Firefox's mouse records its presses; Chrome's mouse is
-  pointer 1, so the handler was always skipped. Click-type events without a `pointerId`
-  (`dblclick`, and `click` / `contextmenu` where the browser still sends them as `MouseEvent`s) now
-  read the pointer that pressed last. That also covers a `dblclick` after a double tap, where each
-  touch is a new pointer ([#4053](https://github.com/pmndrs/react-three-fiber/issues/4053)).
+- `onDoubleClick` fires in Chrome: a `dblclick` has no `pointerId`, so it now reads the pointer that
+  last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press
+  ([#4053](https://github.com/pmndrs/react-three-fiber/issues/4053)).
 - A program that loads the types of both the default import and `/legacy` typechecks again under
   `skipLibCheck: false`. Each entry augments React's ambient `IntrinsicElements` with its own
   `ThreeElements` without `pMREMGenerator`, the one element whose class differs between the entries'

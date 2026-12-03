@@ -6,7 +6,7 @@
 
 - Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
 - `onDoubleClick` fires in Chrome: a `dblclick`, which has no `pointerId`, reads the pointer that
-  pressed last instead of pointer 0 (#4053).
+  last pressed or clicked instead of pointer 0 (#4053).
 - Loading both the default and `/legacy` entry types in one program no longer fails with
   `error TS2320` under `skipLibCheck: false` (`IntrinsicElements … 'pMREMGenerator' … are not
 identical`): the ambient JSX map each entry augments React with omits `pMREMGenerator`, the one

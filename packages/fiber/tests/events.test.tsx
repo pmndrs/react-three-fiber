@@ -1006,6 +1006,23 @@ describe('events', () => {
       expect(handleDoubleClick).not.toHaveBeenCalled()
     })
 
+    it('reads the pointer of the click it follows, not the last press', async () => {
+      const handleDoubleClick = vi.fn()
+      await renderMesh({ onDoubleClick: handleDoubleClick })
+
+      // Pointer 1 pressed the mesh, pointer 2 went down beside it, then pointer 1 released and clicked:
+      // the dblclick follows pointer 1's click
+      await act(async () => {
+        fireEvent(getContainer(), createPointerEvent('pointerdown', { pointerId: 1, ...at }))
+        fireEvent(getContainer(), createPointerEvent('pointerdown', { pointerId: 2, ...off }))
+        fireEvent(getContainer(), createPointerEvent('pointerup', { pointerId: 1, ...at }))
+        fireEvent(getContainer(), createPointerEvent('click', { pointerId: 1, ...at }))
+        fireEvent(getContainer(), createMouseEvent('dblclick', at))
+      })
+
+      expect(handleDoubleClick).toHaveBeenCalledTimes(1)
+    })
+
     it('fires onClick and onContextMenu sent as MouseEvents', async () => {
       const handleClick = vi.fn()
       const handleContextMenu = vi.fn()
