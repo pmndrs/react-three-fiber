@@ -33,6 +33,13 @@ function getLoader<L extends LoaderLike | ConstructorRepresentation<LoaderLike>>
   return Proto as L extends ConstructorRepresentation<infer T> ? T : L
 }
 
+// Name the URL in load errors. A network failure only says "Failed to fetch", which doesn't
+// say which asset failed. Image loaders reject with a DOM `Event`, which has no message.
+const loadError = (input: string, error: any) =>
+  Object.assign(new Error(`Could not load ${input}: ${error?.message || String(error?.type ?? error)}`), {
+    cause: error,
+  })
+
 function loadingFn<L extends LoaderLike | ConstructorRepresentation<LoaderLike>>(
   extensions?: Extensions<L>,
   onProgress?: (event: ProgressEvent<EventTarget>) => void,
@@ -45,10 +52,16 @@ function loadingFn<L extends LoaderLike | ConstructorRepresentation<LoaderLike>>
 
     // Prefer loadAsync if available (supports abort, cleaner Promise API)
     if ('loadAsync' in loader && typeof loader.loadAsync === 'function') {
-      return loader.loadAsync(input, onProgress).then((data: any) => {
-        if (isObject3D(data?.scene)) Object.assign(data, buildGraph(data.scene))
-        return data
-      }) as Promise<LoaderResult<L>>
+      return loader.loadAsync(input, onProgress).then(
+        (data: any) => {
+          if (isObject3D(data?.scene)) Object.assign(data, buildGraph(data.scene))
+          return data
+        },
+        (error: any) => {
+          // Keep aborts recognisable to `err.name === 'AbortError'` checks
+          throw error?.name === 'AbortError' ? error : loadError(input, error)
+        },
+      ) as Promise<LoaderResult<L>>
     }
 
     // Fall back to callback-based load
@@ -60,10 +73,22 @@ function loadingFn<L extends LoaderLike | ConstructorRepresentation<LoaderLike>>
           res(data)
         },
         onProgress,
-        (error: unknown) => reject(new Error(`Could not load ${input}: ${(error as ErrorEvent)?.message}`)),
+        (error: unknown) => reject(loadError(input, error)),
       ),
     )
   }
+}
+
+function getCacheKeys(input: InputLike, cacheKey?: InputLike): string[] {
+  const keys = cacheKey ?? input
+  const cacheKeys = (Array.isArray(keys) ? keys : [keys]) as string[]
+  const inputCount = Array.isArray(input) ? input.length : 1
+  if (cacheKeys.length !== inputCount) {
+    throw new Error(
+      `R3F: useLoader requires one cache key per input (received ${cacheKeys.length} keys for ${inputCount} inputs).`,
+    )
+  }
+  return cacheKeys
 }
 
 /**
@@ -83,7 +108,7 @@ export function useLoader<I extends InputLike, L extends LoaderLike | Constructo
   const inputs = (Array.isArray(input) ? input : [input]) as string[]
   // What to cache under. Defaults to the input URLs, but can be overridden so assets fetched
   // from URLs that change per request (signed/auth URLs) still reuse the same cache entry.
-  const cacheKeys = (Array.isArray(cacheKey ?? input) ? (cacheKey ?? input) : [cacheKey ?? input]) as string[]
+  const cacheKeys = getCacheKeys(input, cacheKey)
 
   // Create the loading function once to ensure consistent function reference across suspend calls
   const fn = loadingFn(extensions, onProgress)
@@ -146,7 +171,7 @@ useLoader.preload = function <I extends InputLike, L extends LoaderLike | Constr
   cacheKey?: InputLike,
 ): void {
   const inputs = (Array.isArray(input) ? input : [input]) as string[]
-  const cacheKeys = (Array.isArray(cacheKey ?? input) ? (cacheKey ?? input) : [cacheKey ?? input]) as string[]
+  const cacheKeys = getCacheKeys(input, cacheKey)
   // Preload each key individually so cache keys match useLoader calls
   cacheKeys.forEach((key, index) =>
     preload(() => loadingFn(extensions, onProgress)(loader, inputs[index]), [loader, key]),
@@ -161,7 +186,7 @@ useLoader.clear = function <I extends InputLike, L extends LoaderLike | Construc
   input: I,
   cacheKey?: InputLike,
 ): void {
-  const cacheKeys = (Array.isArray(cacheKey ?? input) ? (cacheKey ?? input) : [cacheKey ?? input]) as string[]
+  const cacheKeys = getCacheKeys(input, cacheKey)
   // Clear each key individually to match how they were cached (custom cache key when provided)
   cacheKeys.forEach((key) => clear([loader, key]))
 }

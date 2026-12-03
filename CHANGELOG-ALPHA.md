@@ -4,6 +4,15 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 ---
 
+## Unreleased
+
+### Bug Fixes
+
+- `useLoader` names the URL when a loader's `loadAsync` rejects (`Could not load <url>: Failed to fetch`), keeping the original error as `cause` and rethrowing an `AbortError` as is ([#4064](https://github.com/pmndrs/react-three-fiber/issues/4064)).
+- Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
+- `onDoubleClick` fires in Chrome: a `dblclick` has no `pointerId`, so it reads the pointer that last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press ([#4053](https://github.com/pmndrs/react-three-fiber/issues/4053)).
+- Loading both the default and `/legacy` entry types no longer fails with `TS2320` under `skipLibCheck: false`: bare `<pMREMGenerator />` is no longer an ambient JSX element, while `ThreeElements['pMREMGenerator']` is unchanged ([#4032](https://github.com/pmndrs/react-three-fiber/issues/4032)).
+
 ## 10.0.0-alpha.6
 
 Alpha 6 makes WebGPU the default. `<Canvas>` from `@react-three/fiber` renders with

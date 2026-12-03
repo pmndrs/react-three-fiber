@@ -23,7 +23,13 @@ import { Canvas as CanvasImpl } from '../web/Canvas'
 import { webgpuSupport } from '../support/webgpu'
 import { asWebGPUCanvas } from './narrowed'
 import type * as ReactThreeFiber from '../../types/entries/webgpu'
-import type { ReconcilerRoot, RendererProvider, ThreeElementsOf, RenderTargetOptions } from '#types'
+import type {
+  ReconcilerRoot,
+  RendererProvider,
+  ThreeElementsOf,
+  IntrinsicThreeElements,
+  RenderTargetOptions,
+} from '#types'
 export type { ReactThreeFiber }
 export type * from '../../types/three'
 export * from '../core'
@@ -97,6 +103,6 @@ export interface ThreeElements extends ThreeElementsOf<ThreeExports> {}
 // react/jsx-runtime and react/jsx-dev-runtime inherit React's IntrinsicElements
 declare module 'react' {
   namespace JSX {
-    interface IntrinsicElements extends ThreeElements {}
+    interface IntrinsicElements extends IntrinsicThreeElements<ThreeElements> {}
   }
 }
