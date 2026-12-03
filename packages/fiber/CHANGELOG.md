@@ -9,6 +9,13 @@
   root entry; `createTextureOperations` and the `TextureEntry` / `TextureNode` aliases are no longer
   exported. Full detail is in [`CHANGELOG-ALPHA.md`](../../CHANGELOG-ALPHA.md#unreleased).
 
+### Bug Fixes
+
+- `useLoader` names the URL when a loader's `loadAsync` rejects, keeping the original error as `cause` and rethrowing an `AbortError` as is (#4064).
+- Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
+- `onDoubleClick` fires in Chrome: a `dblclick`, which has no `pointerId`, reads the pointer that last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press (#4053).
+- Loading both the default and `/legacy` entry types no longer fails with `TS2320` under `skipLibCheck: false`: bare `<pMREMGenerator />` is no longer an ambient JSX element (#4032).
+
 ## 10.0.0-alpha.6
 
 Full detail is in

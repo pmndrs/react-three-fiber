@@ -146,3 +146,10 @@ export type ThreeElementsOf<T extends Record<string, any>> = Omit<
   threeLine: ElementOf<ThreeToJSXElements<T>, 'line'>
   threePath: ElementOf<ThreeToJSXElements<T>, 'path'>
 }
+
+/**
+ * An entry's `ThreeElements` as it augments react's ambient `IntrinsicElements`. `pMREMGenerator` is the one
+ * element whose class differs between the entries' three namespaces, so a program that loads two entries' types
+ * could not augment React with both declarations (TS2320). `ThreeElements['pMREMGenerator']` keeps it.
+ */
+export type IntrinsicThreeElements<E> = Omit<E, 'pMREMGenerator'>

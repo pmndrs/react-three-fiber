@@ -17,6 +17,16 @@ function createPointerEvent(type: string, props: any = {}) {
   return evt
 }
 
+/** A plain MouseEvent, with no `pointerId`: what browsers send for `dblclick` (and older ones for `click`) */
+function createMouseEvent(type: string, props: any = {}) {
+  const evt = new MouseEvent(type, { bubbles: true, cancelable: true, ...props })
+  Object.defineProperty(evt, 'clientX', { value: props.clientX ?? 640 })
+  Object.defineProperty(evt, 'clientY', { value: props.clientY ?? 400 })
+  Object.defineProperty(evt, 'offsetX', { value: props.offsetX ?? 640 })
+  Object.defineProperty(evt, 'offsetY', { value: props.offsetY ?? 400 })
+  return evt
+}
+
 describe('events', () => {
   it('can handle onPointerDown', async () => {
     const handlePointerDown = vi.fn()
@@ -923,6 +933,128 @@ describe('events', () => {
     expect(handleWheel).toHaveBeenCalled()
   })
 
+  // Regression for #4053: `dblclick` is a MouseEvent with no `pointerId`. It used to read the state of
+  // pointer 0, which only holds the press where the mouse is pointer 0 (Firefox). Chrome's mouse is
+  // pointer 1, so the press was never found and `onDoubleClick` never fired.
+  describe('click-type events without a pointerId', () => {
+    const at = { clientX: 577, clientY: 480, offsetX: 577, offsetY: 480 }
+    const off = { clientX: 0, clientY: 0, offsetX: 0, offsetY: 0 }
+
+    async function renderMesh(handlers: Record<string, any>) {
+      const handleMissed = vi.fn()
+      await act(async () => {
+        render(
+          <Canvas>
+            <mesh onPointerMissed={handleMissed} {...handlers}>
+              <boxGeometry args={[2, 2]} />
+              <meshBasicMaterial />
+            </mesh>
+          </Canvas>,
+        )
+      })
+      return handleMissed
+    }
+
+    /** One press and release, as the browser sends it before `click` */
+    function press(pointerId: number, props: any = at) {
+      fireEvent(getContainer(), createPointerEvent('pointerdown', { pointerId, ...props }))
+      fireEvent(getContainer(), createPointerEvent('pointerup', { pointerId, ...props }))
+      fireEvent(getContainer(), createPointerEvent('click', { pointerId, ...props }))
+    }
+
+    it.each([
+      [0, 'Firefox'],
+      [1, 'Chrome'],
+    ])('fires onDoubleClick when the mouse is pointer %i (%s)', async (pointerId) => {
+      const handleDoubleClick = vi.fn()
+      const handleMissed = await renderMesh({ onDoubleClick: handleDoubleClick })
+
+      await act(async () => {
+        press(pointerId)
+        press(pointerId)
+        fireEvent(getContainer(), createMouseEvent('dblclick', at))
+      })
+
+      expect(handleDoubleClick).toHaveBeenCalledTimes(1)
+      expect(handleMissed).not.toHaveBeenCalled()
+    })
+
+    it('fires onDoubleClick for a double tap, where every touch is a new pointer', async () => {
+      const handleDoubleClick = vi.fn()
+      await renderMesh({ onDoubleClick: handleDoubleClick })
+
+      await act(async () => {
+        press(2)
+        press(3)
+        fireEvent(getContainer(), createMouseEvent('dblclick', at))
+      })
+
+      expect(handleDoubleClick).toHaveBeenCalledTimes(1)
+    })
+
+    it('reads the press of the pointer that went down last', async () => {
+      const handleDoubleClick = vi.fn()
+      await renderMesh({ onDoubleClick: handleDoubleClick })
+
+      // Pointer 1 pressed the mesh, then pointer 2 pressed beside it: the dblclick completes pointer 2's press
+      await act(async () => {
+        press(1)
+        press(2, off)
+        fireEvent(getContainer(), createMouseEvent('dblclick', at))
+      })
+
+      expect(handleDoubleClick).not.toHaveBeenCalled()
+    })
+
+    it('reads the pointer of the click it follows, not the last press', async () => {
+      const handleDoubleClick = vi.fn()
+      await renderMesh({ onDoubleClick: handleDoubleClick })
+
+      // Pointer 1 pressed the mesh, pointer 2 went down beside it, then pointer 1 released and clicked:
+      // the dblclick follows pointer 1's click
+      await act(async () => {
+        fireEvent(getContainer(), createPointerEvent('pointerdown', { pointerId: 1, ...at }))
+        fireEvent(getContainer(), createPointerEvent('pointerdown', { pointerId: 2, ...off }))
+        fireEvent(getContainer(), createPointerEvent('pointerup', { pointerId: 1, ...at }))
+        fireEvent(getContainer(), createPointerEvent('click', { pointerId: 1, ...at }))
+        fireEvent(getContainer(), createMouseEvent('dblclick', at))
+      })
+
+      expect(handleDoubleClick).toHaveBeenCalledTimes(1)
+    })
+
+    it('measures delta from the press of the pointer it reads', async () => {
+      const handleDoubleClick = vi.fn()
+      await renderMesh({ onDoubleClick: handleDoubleClick })
+
+      // Pointer 0 pressed far away earlier; the dblclick lands 10px from pointer 1's press
+      await act(async () => {
+        press(0, off)
+        press(1)
+        fireEvent(getContainer(), createMouseEvent('dblclick', { ...at, offsetX: at.offsetX + 10 }))
+      })
+
+      expect(handleDoubleClick).toHaveBeenCalledTimes(1)
+      expect(handleDoubleClick.mock.calls[0][0].delta).toBe(10)
+    })
+
+    it('fires onClick and onContextMenu sent as MouseEvents', async () => {
+      const handleClick = vi.fn()
+      const handleContextMenu = vi.fn()
+      await renderMesh({ onClick: handleClick, onContextMenu: handleContextMenu })
+
+      await act(async () => {
+        fireEvent(getContainer(), createPointerEvent('pointerdown', { pointerId: 1, ...at }))
+        fireEvent(getContainer(), createPointerEvent('pointerup', { pointerId: 1, ...at }))
+        fireEvent(getContainer(), createMouseEvent('click', at))
+        fireEvent(getContainer(), createMouseEvent('contextmenu', at))
+      })
+
+      expect(handleClick).toHaveBeenCalledTimes(1)
+      expect(handleContextMenu).toHaveBeenCalledTimes(1)
+    })
+  })
+
   //* Frame-Timed Raycasting Tests ==============================
 
   describe('frame-timed raycasting', () => {
@@ -1140,6 +1272,143 @@ describe('events', () => {
       const pointerState = storeRef!.internal.pointerMap.get(1)
       expect(pointerState).toBeDefined()
       expect(pointerState?.hovered.size).toBeGreaterThan(0)
+    })
+
+    describe('released pointers', () => {
+      const at = { clientX: 577, clientY: 480, offsetX: 577, offsetY: 480 }
+      const off = { clientX: 0, clientY: 0, offsetX: 0, offsetY: 0 }
+
+      async function renderMesh(handlers: Record<string, any>) {
+        let state!: RootState
+        const handleMissed = vi.fn()
+        await act(async () => {
+          render(
+            <Canvas onCreated={(created) => (state = created)}>
+              <mesh onPointerMissed={handleMissed} {...handlers}>
+                <boxGeometry args={[2, 2]} />
+                <meshBasicMaterial />
+              </mesh>
+            </Canvas>,
+          )
+        })
+        return { pointerMap: state.internal.pointerMap, handleMissed }
+      }
+
+      const fire = (type: string, pointerId: number, pointerType: string, props: any = at) =>
+        fireEvent(getContainer(), createPointerEvent(type, { pointerId, pointerType, ...props }))
+
+      /** A tap as the browser sends it: every touch is a new pointer */
+      function tap(pointerId: number, props: any = at) {
+        fire('pointerdown', pointerId, 'touch', props)
+        fire('pointerup', pointerId, 'touch', props)
+        fire('click', pointerId, 'touch', props)
+      }
+
+      it('keeps one entry, not one per tap, when every touch is a new pointer', async () => {
+        const handleClick = vi.fn()
+        const { pointerMap } = await renderMesh({ onClick: handleClick })
+
+        await act(async () => {
+          for (let pointerId = 10; pointerId < 30; pointerId++) tap(pointerId)
+        })
+
+        expect(handleClick).toHaveBeenCalledTimes(20)
+        expect([...pointerMap.keys()]).toEqual([29])
+      })
+
+      it('keeps the press of a released pointer for the click-type events after it', async () => {
+        const handleClick = vi.fn()
+        const handleContextMenu = vi.fn()
+        const { pointerMap, handleMissed } = await renderMesh({
+          onClick: handleClick,
+          onContextMenu: handleContextMenu,
+        })
+
+        await act(async () => {
+          tap(10, off)
+          fire('pointerdown', 11, 'touch')
+          fire('pointerup', 11, 'touch')
+        })
+        expect([...pointerMap.keys()]).toEqual([11])
+        expect(handleMissed).toHaveBeenCalledTimes(1)
+
+        await act(async () => {
+          fire('click', 11, 'touch')
+          fire('contextmenu', 11, 'touch')
+          // Dragged off the mesh since the press: the delta is measured from it, so this is no miss
+          fire('click', 11, 'touch', off)
+        })
+        expect(handleClick).toHaveBeenCalledTimes(1)
+        expect(handleContextMenu).toHaveBeenCalledTimes(1)
+        expect(handleMissed).toHaveBeenCalledTimes(1)
+      })
+
+      it('keeps the press of a pointer still down when another goes down and up', async () => {
+        const handleClick = vi.fn()
+        const { pointerMap } = await renderMesh({ onClick: handleClick })
+
+        await act(async () => {
+          fire('pointerdown', 10, 'touch')
+          tap(11, off)
+          tap(12, off)
+          fire('pointerup', 10, 'touch')
+          fire('click', 10, 'touch')
+        })
+
+        expect(handleClick).toHaveBeenCalledTimes(1)
+        expect([...pointerMap.keys()].sort()).toEqual([10, 12])
+      })
+
+      it('keeps a hovering mouse, and ends the hover of a touch that went up', async () => {
+        const handleEnter = vi.fn()
+        const handleLeave = vi.fn()
+        const { pointerMap } = await renderMesh({ onPointerEnter: handleEnter, onPointerLeave: handleLeave })
+        const move = async (pointerId: number, pointerType: string) => {
+          await act(async () => {
+            fire('pointermove', pointerId, pointerType)
+            await new Promise((resolve) => requestAnimationFrame(resolve))
+          })
+        }
+
+        // The mouse rests on the mesh after a click; a touch drags over it and lifts
+        await move(1, 'mouse')
+        await act(async () => {
+          fire('pointerdown', 1, 'mouse')
+          fire('pointerup', 1, 'mouse')
+          fire('pointerdown', 10, 'touch')
+        })
+        await move(10, 'touch')
+        await act(async () => fire('pointerup', 10, 'touch'))
+        expect(handleEnter).toHaveBeenCalledTimes(2)
+        expect(handleLeave).not.toHaveBeenCalled()
+
+        await act(async () => tap(11))
+        expect(handleLeave).toHaveBeenCalledTimes(1)
+        expect(pointerMap.has(10)).toBe(false)
+        expect(pointerMap.get(1)?.hovered.size).toBe(1)
+
+        // Still hovered, so moving the mouse enters nothing again
+        await move(1, 'mouse')
+        expect(handleEnter).toHaveBeenCalledTimes(2)
+      })
+
+      it('forgets a released pointer that is pressed again', async () => {
+        const handleClick = vi.fn()
+        const { pointerMap } = await renderMesh({ onClick: handleClick })
+
+        await act(async () => {
+          fire('pointerdown', 1, 'mouse')
+          fire('pointerup', 1, 'mouse')
+          fire('click', 1, 'mouse')
+          fire('pointerdown', 1, 'mouse')
+          tap(10, off)
+          fire('pointerup', 1, 'mouse')
+          fire('click', 1, 'mouse')
+        })
+
+        expect(handleClick).toHaveBeenCalledTimes(2)
+        expect([...pointerMap.keys()].sort()).toEqual([1, 10])
+      })
     })
   })
 
