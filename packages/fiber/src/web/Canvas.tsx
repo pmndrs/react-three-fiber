@@ -400,7 +400,7 @@ function CanvasImpl({
 
 /**
  * A DOM canvas which accepts threejs elements as children. Each public entry exports this bound to
- * its renderer provider; app code renders `<Canvas>` from `@react-three/fiber` (or `/legacy`, `/webgpu`).
+ * its renderer provider; app code renders `<Canvas>` from `@react-three/fiber` (or `/legacy`).
  * @see https://docs.pmnd.rs/react-three-fiber/api/canvas
  */
 export function Canvas(props: CanvasProps & CanvasProviderProps) {

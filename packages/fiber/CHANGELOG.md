@@ -1,5 +1,14 @@
 # @react-three/fiber
 
+## Unreleased
+
+### Breaking Changes
+
+- `@react-three/fiber/webgpu` is removed (deprecated in alpha.6). Import from `@react-three/fiber`,
+  which renders with WebGPU and types its hooks for it. Its `RootState` is `WebGPURootState` on the
+  root entry; `createTextureOperations` and the `TextureEntry` / `TextureNode` aliases are no longer
+  exported. Full detail is in [`CHANGELOG-ALPHA.md`](../../CHANGELOG-ALPHA.md#unreleased).
+
 ## 10.0.0-alpha.6
 
 Full detail is in

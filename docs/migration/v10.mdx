@@ -42,7 +42,7 @@ Upgrading from an earlier v10 alpha? Also:
 - [ ] Replace `renderer={{ primaryCanvas }}` and `renderer={{ scheduler }}` with `<Canvas primary>` and `<Canvas scheduler>` (see [Multi-Canvas Props](#multi-canvas-props-alpha-upgraders))
 - [ ] Pass `{ persist: true }` to `useRenderPipeline` where post-processing should outlive the component that set it up (see [TSL hooks moved](#tsl-hooks-moved-to-react-threetsl))
 - [ ] Drop the `renderer` boolean: `<Canvas renderer>` is now the same as `<Canvas>`. An app on `@react-three/fiber` without it, which was on WebGL, is now on WebGPU
-- [ ] Move imports from the deprecated `@react-three/fiber/webgpu` (and `@react-three/test-renderer/webgpu`) to `@react-three/fiber` (and `@react-three/test-renderer`); its hooks are already typed for WebGPU (see [Hooks Typed for WebGPU](#hooks-typed-for-webgpu)). They are removed in the first beta
+- [ ] Move imports from the removed `@react-three/fiber/webgpu` (and `@react-three/test-renderer/webgpu`) to `@react-three/fiber` (and `@react-three/test-renderer`); its hooks are already typed for WebGPU (see [Hooks Typed for WebGPU](#hooks-typed-for-webgpu) and [Renderer Selection](#renderer-selection))
 
 WebGPU needs no manual init. Pass renderer parameters or a pre-created renderer instance through `renderer`, and R3F handles initialization:
 
@@ -66,7 +66,7 @@ Every change below is covered in its own section. The same list, with the alpha 
 | **Silent:** GLSL materials render blank on a WebGPU canvas | `/legacy`, or port to a node material (warns once in development) |
 | `gl={...}` on a `@react-three/fiber` Canvas throws | `/legacy`, or move settings to `renderer={{ ... }}` |
 | [Hooks are typed for WebGPU](#hooks-typed-for-webgpu) | Nothing for most apps; libraries for both renderers type against `/extension` |
-| [`/webgpu` entry deprecated](#renderer-selection) | Import from `@react-three/fiber` |
+| [`/webgpu` entry removed](#renderer-selection) | Import from `@react-three/fiber` |
 | [Dependency ranges](#dependency-ranges-moved): three `>=0.185.0`, React `>=19.0 <19.4` | Upgrade three |
 | [React Native](#react-native-moved-to-its-own-package) is `@react-three/native` | Change the import |
 | [`state.gl` deprecated](#gl-renamed-to-renderer) | `state.renderer` |
@@ -173,7 +173,7 @@ function MyComponent() {
 | -------------------------------------- | --------------------------- | ------------------------------------------------- |
 | Default                                | `@react-three/fiber`        | WebGPURenderer, downloaded on demand              |
 | GLSL shaders, WebGL-only libraries     | `@react-three/fiber/legacy` | WebGLRenderer, no extra request                   |
-| Deprecated, removed in the first beta  | `@react-three/fiber/webgpu` | WebGPURenderer, imported statically               |
+| Removed (deprecated in alpha.6)        | `@react-three/fiber/webgpu` | Use `@react-three/fiber`                          |
 
 ```tsx
 // Default - WebGPURenderer, fetched when the first Canvas mounts
@@ -182,11 +182,18 @@ import { Canvas, useFrame } from '@react-three/fiber'
 // Legacy - WebGLRenderer only, typed as such
 import { Canvas, useFrame } from '@react-three/fiber/legacy'
 
-// TSL hooks come from @react-three/tsl on either WebGPU import
+// TSL hooks come from @react-three/tsl
 import { useUniforms } from '@react-three/tsl'
 ```
 
-All three entries share one core, so libraries built on `@react-three/fiber` work under a Canvas from any of them without adding a renderer to your bundle.
+`@react-three/fiber/webgpu` and `@react-three/test-renderer/webgpu` are removed: import from `@react-three/fiber` and `@react-three/test-renderer`, which render with WebGPU. The eslint plugin's `no-removed-imports` rule rewrites the imports with `--fix`. A few names only `/webgpu` exported change with it:
+
+- `RootState` from `/webgpu` was the WebGPU-narrowed state; on `@react-three/fiber` that is `WebGPURootState`, and `RootState` is the base state (what `BaseRootState` named on `/webgpu`). The same goes for `InternalState` / `WebGPUInternalState` and `R3FRenderer` / `WebGPUR3FRenderer`.
+- `WebGPUCanvasProps` is `CanvasProps` on `@react-three/fiber`.
+- The deprecated `TextureEntry` and `TextureNode` aliases are gone: the texture registry stores `Texture`. `createTextureOperations` is no longer exported; use `useTextures()`.
+- `@react-three/test-renderer/webgpu` re-exported `useTextures`: import it from `@react-three/fiber`. `mockWebGPU` and `unmockWebGPU` are exported from `@react-three/test-renderer`.
+
+Both entries share one core, so libraries built on `@react-three/fiber` work under a Canvas from either of them without adding a renderer to your bundle.
 
 ### `useFrame` Clock Removed
 
@@ -558,7 +565,7 @@ import { Canvas } from '@react-three/fiber'
 import { useUniforms, useNodes } from '@react-three/tsl'
 ```
 
-This covers `useUniforms`, `useUniform`, `useNodes`, `useLocalNodes`, `useBuffers`, `useGPUStorage`, `useRenderPipeline`, and the `rebuildAll*` helpers. In tests, import them from `@react-three/tsl` too: `@react-three/test-renderer/webgpu` no longer re-exports them.
+This covers `useUniforms`, `useUniform`, `useNodes`, `useLocalNodes`, `useBuffers`, `useGPUStorage`, `useRenderPipeline`, and the `rebuildAll*` helpers. In tests, import them from `@react-three/tsl` too: the test renderer does not re-export them.
 
 `useRenderPipeline` now belongs to the component that configures it. When that component unmounts, its pipeline and scene pass are freed and the canvas renders without post-processing again; before, the pipeline kept rendering until `reset()`. Pass `{ persist: true }` as the third argument to keep the old behaviour. A call without callbacks only reads the pipeline and no longer creates one. See [Render Pipeline](/webgpu/render-pipeline).
 
@@ -586,10 +593,9 @@ import ReactThreeTestRenderer from '@react-three/test-renderer'
 
 // If using legacy (WebGL)
 import ReactThreeTestRenderer from '@react-three/test-renderer/legacy'
-
-// Deprecated with @react-three/fiber/webgpu (removed in the first beta)
-import ReactThreeTestRenderer from '@react-three/test-renderer/webgpu'
 ```
+
+`@react-three/test-renderer/webgpu` is removed with `@react-three/fiber/webgpu`; the default entry replaces it.
 
 ---
 

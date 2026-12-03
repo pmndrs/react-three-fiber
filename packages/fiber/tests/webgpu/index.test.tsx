@@ -1,5 +1,5 @@
 /**
- * @fileoverview The @react-three/fiber/webgpu entry: build flags and core features on real roots.
+ * @fileoverview `@react-three/fiber` renders with WebGPU: build flags and core features on real roots.
  * The TSL resource hook tests live in packages/tsl/tests.
  */
 import * as React from 'react'
@@ -14,10 +14,7 @@ import {
   extend,
   R3F_BUILD_LEGACY,
   R3F_BUILD_WEBGPU,
-} from '../../src/webgpu'
-
-// Note: WebGPU entry auto-extends THREE with node materials
-// No need to call extend() manually
+} from '../../src'
 
 //* Test Setup ==============================
 
@@ -67,17 +64,11 @@ afterEach(async () => {
   roots.length = 0
 })
 describe('WebGPU Build Flags', () => {
-  // NOTE: In Jest, babel resolves #three to the default (three/index.ts)
-  // So both flags are true. In the BUILT bundle, webgpu/index.mjs will have:
-  // R3F_BUILD_LEGACY=false, R3F_BUILD_WEBGPU=true
-  // Verify with: yarn build && yarn verify-bundles
-
   it('should export R3F_BUILD_WEBGPU as true', () => {
     expect(R3F_BUILD_WEBGPU).toBe(true)
   })
 
-  it('should export R3F_BUILD_LEGACY as false (no legacy in webgpu)', () => {
-    // WebGPU entry uses explicit path to three/webgpu.ts which has LEGACY=false
+  it('should export R3F_BUILD_LEGACY as false (WebGL is on /legacy)', () => {
     expect(R3F_BUILD_LEGACY).toBe(false)
   })
 })

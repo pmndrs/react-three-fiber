@@ -4,6 +4,35 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 ---
 
+## Unreleased
+
+### Breaking Changes
+
+- `@react-three/fiber/webgpu` and `@react-three/test-renderer/webgpu` are removed, as announced when
+  they were deprecated in alpha.6. Importing either now fails to resolve. Import from
+  `@react-three/fiber` and `@react-three/test-renderer`, which render with WebGPU; the eslint
+  plugin's `no-removed-imports` rule rewrites the imports with `--fix`. The names only `/webgpu`
+  exported change with it: its `RootState` (the WebGPU-narrowed state) is `WebGPURootState` on the
+  root entry, where `RootState` is the base state that `/webgpu` called `BaseRootState` (likewise
+  `InternalState` / `WebGPUInternalState` and `R3FRenderer` / `WebGPUR3FRenderer`);
+  `WebGPUCanvasProps` is `CanvasProps`; the deprecated `TextureEntry` / `TextureNode` aliases are
+  gone (the registry stores `Texture`), and `createTextureOperations` is no longer exported (use
+  `useTextures()`). `@react-three/test-renderer/webgpu`'s `useTextures` re-export is gone: import it
+  from `@react-three/fiber`. See [Renderer Selection](./docs/migration/v10.mdx#renderer-selection).
+
+### Features
+
+- `@react-three/test-renderer` exports `mockWebGPU` and `unmockWebGPU` from its default entry (they
+  were only on the removed `/webgpu` entry).
+
+### eslint-plugin
+
+- `no-removed-imports` reports `@react-three/fiber/webgpu` and `@react-three/test-renderer/webgpu`
+  as removed (message id `webgpuRemoved`, was `webgpuDeprecated`). The rules still recognize a
+  `Canvas` imported from `/webgpu`, so code that has not migrated yet is checked as before.
+
+---
+
 ## 10.0.0-alpha.6
 
 Alpha 6 makes WebGPU the default. `<Canvas>` from `@react-three/fiber` renders with

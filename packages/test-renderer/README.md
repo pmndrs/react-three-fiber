@@ -32,11 +32,10 @@ Essentially, this package makes it easy to grab a snapshot of the Scene Graph re
 
 Choose the entry point that matches your `@react-three/fiber` import:
 
-| Your Fiber Import           | Test Renderer Import                | Use Case                              |
-| --------------------------- | ----------------------------------- | ------------------------------------- |
-| `@react-three/fiber`        | `@react-three/test-renderer`        | Default (WebGPU, mocked GPU context)  |
-| `@react-three/fiber/legacy` | `@react-three/test-renderer/legacy` | WebGL only                            |
-| `@react-three/fiber/webgpu` | `@react-three/test-renderer/webgpu` | Deprecated, removed in the first beta |
+| Your Fiber Import           | Test Renderer Import                | Use Case                             |
+| --------------------------- | ----------------------------------- | ------------------------------------ |
+| `@react-three/fiber`        | `@react-three/test-renderer`        | Default (WebGPU, mocked GPU context) |
+| `@react-three/fiber/legacy` | `@react-three/test-renderer/legacy` | WebGL only                           |
 
 Whichever entry you pick, the root resolves JSX elements from the three namespace of the renderer it loads, exactly as in the app: node materials exist under WebGPU and not under WebGL.
 
@@ -77,7 +76,7 @@ const renderer = await ReactThreeTestRenderer.create(<MyScene />)
 ### TSL (Three Shading Language)
 
 The default entry renders with `WebGPURenderer`, so node materials and the TSL hooks work without
-any setup. `@react-three/test-renderer/webgpu` does the same and is deprecated.
+any setup. It replaces `@react-three/test-renderer/webgpu`, which is removed.
 
 ```tsx
 import ReactThreeTestRenderer from '@react-three/test-renderer'

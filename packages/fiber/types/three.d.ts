@@ -120,9 +120,9 @@ export type ElementOf<E, K extends string> = E[Extract<keyof E, K>]
 
 /**
  * The JSX element map derived from an entry's Three.js exports. Each entry declares its own
- * `ThreeElements` from this (`src/index.tsx`, `src/legacy.tsx`, `src/webgpu/index.tsx`) and augments
- * react's `IntrinsicElements` with it, so `/legacy` never advertises node materials and `/webgpu`
- * never advertises a `<webGLRenderer>`.
+ * `ThreeElements` from this (`src/index.tsx`, `src/legacy.tsx`) and augments react's
+ * `IntrinsicElements` with it, so `/legacy` never advertises node materials and the root entry never
+ * advertises a `<webGLRenderer>`.
  */
 export type ThreeElementsOf<T extends Record<string, any>> = Omit<
   ThreeToJSXElements<T>,

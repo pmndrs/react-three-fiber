@@ -18,7 +18,7 @@ export interface WebGPUShadowConfig {
 
 //* WebGPU-specific Types ========================================
 
-/** WebGPU renderer type - re-exported as R3FRenderer from @react-three/fiber/webgpu */
+/** WebGPU renderer type */
 export type WebGPUR3FRenderer = WebGPURenderer
 
 /** WebGPU internal state with narrowed renderer type */
@@ -27,12 +27,12 @@ export interface WebGPUInternalState extends Omit<InternalState, 'actualRenderer
 }
 
 /**
- * WebGPU-specific RootState with narrowed renderer type.
- * Automatically used when importing from `@react-three/fiber/webgpu`.
+ * WebGPU-specific RootState with narrowed renderer type. `useThree`, `useFrame` and `onCreated` from
+ * `@react-three/fiber` hand this out.
  *
  * @example
  * ```tsx
- * import { useThree } from '@react-three/fiber/webgpu'
+ * import { useThree } from '@react-three/fiber'
  *
  * function MyComponent() {
  *   const { renderer } = useThree()

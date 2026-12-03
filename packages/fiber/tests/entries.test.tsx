@@ -2,8 +2,8 @@
  * @fileoverview The three entries and their renderer providers.
  *
  * Core has no static import from `three` or `three/webgpu`. Each entry hands `createRoot`/`Canvas`
- * a provider: the root entry loads the WebGPU support on demand, `/legacy` (WebGL) and `/webgpu`
- * carry theirs statically. These tests pin what that means for a root:
+ * a provider: the root entry loads the WebGPU support on demand, `/legacy` carries the WebGL one
+ * statically. These tests pin what that means for a root:
  * - which renderer a root gets, per entry and per `gl`/`renderer` prop
  * - the support (three namespace + renderer classes) recorded on the store
  * - JSX names resolving against explicit extend() first, then the root's own namespace
@@ -19,7 +19,6 @@ import { MeshBasicNodeMaterial, RenderTarget, WebGPURenderer } from 'three/webgp
 import { createCanvas } from '../../test-renderer/src/createTestCanvas'
 import * as fiber from '../src/index'
 import * as legacy from '../src/legacy'
-import * as webgpu from '../src/webgpu'
 import { getThree, hasThree, whenThree } from '../src/core/three'
 import { createRoot as createRootImpl } from '../src/core/root'
 
@@ -51,14 +50,16 @@ describe('entries', () => {
     it('describe which renderers each entry can construct', () => {
       expect([fiber.R3F_BUILD_LEGACY, fiber.R3F_BUILD_WEBGPU]).toEqual([false, true])
       expect([legacy.R3F_BUILD_LEGACY, legacy.R3F_BUILD_WEBGPU]).toEqual([true, false])
-      expect([webgpu.R3F_BUILD_LEGACY, webgpu.R3F_BUILD_WEBGPU]).toEqual([false, true])
     })
   })
 
   describe('renderer selection', () => {
     it('root entry: a plain root renders with WebGPU', async () => {
       const state = await configure(fiber, 'webgpu')
-      expect(state.internal.support.kind).toBe('webgpu')
+      const { support } = state.internal
+      expect(support.kind).toBe('webgpu')
+      expect(support.Renderer).toBe(WebGPURenderer)
+      if (support.kind === 'webgpu') expect(support.occlusion.MeshBasicNodeMaterial).toBe(MeshBasicNodeMaterial)
       expect(state.isLegacy).toBe(false)
       expect(state.renderer).toBeInstanceOf(WebGPURenderer)
       // Libraries that still read `gl` (drei's controls read `gl.domElement`) get the renderer, not null
@@ -87,18 +88,8 @@ describe('entries', () => {
       expect(state.renderer).toBeInstanceOf(WebGLRenderer)
     })
 
-    it('/webgpu always constructs a WebGPURenderer, without the renderer prop', async () => {
-      const state = await configure(webgpu, 'webgpu')
-      const { support } = state.internal
-      expect(support.kind).toBe('webgpu')
-      expect(support.Renderer).toBe(WebGPURenderer)
-      if (support.kind === 'webgpu') expect(support.occlusion.MeshBasicNodeMaterial).toBe(MeshBasicNodeMaterial)
-      expect(state.isLegacy).toBe(false)
-      expect(state.renderer).toBeInstanceOf(WebGPURenderer)
-    })
-
     it('a single-renderer entry refuses the other renderer', async () => {
-      const onWebGPU = webgpu.createRoot(createCanvas({ mode: 'webgpu' }))
+      const onWebGPU = fiber.createRoot(createCanvas({ mode: 'webgpu' }))
       const onLegacy = legacy.createRoot(createCanvas())
       roots.push(onWebGPU, onLegacy)
       await expect(onWebGPU.configure({ gl: {} })).rejects.toThrow(/only available on @react-three\/fiber\/legacy/)
@@ -149,7 +140,7 @@ describe('entries', () => {
       expect('WebGLRenderer' in gl.internal.support.three).toBe(true)
       expect('MeshBasicNodeMaterial' in gl.internal.support.three).toBe(false)
 
-      const gpu = await configure(webgpu, 'webgpu')
+      const gpu = await configure(fiber, 'webgpu')
       expect(gpu.internal.support.three.Mesh).toBe(Mesh)
       expect('MeshBasicNodeMaterial' in gpu.internal.support.three).toBe(true)
       expect('WebGLRenderer' in gpu.internal.support.three).toBe(false)
@@ -165,7 +156,7 @@ describe('entries', () => {
       await act(async () => roots[roots.length - 1].render(<Probe />))
       expect(target).toBeInstanceOf(WebGLRenderTarget)
 
-      await configure(webgpu, 'webgpu')
+      await configure(fiber, 'webgpu')
       await act(async () => roots[roots.length - 1].render(<Probe />))
       expect(target).toBeInstanceOf(RenderTarget)
     })
@@ -177,7 +168,7 @@ describe('entries', () => {
       const catalogue = (globalThis as any)[Symbol.for('@react-three/fiber.catalogue')]
       expect(catalogue.MeshBasicNodeMaterial).toBeUndefined()
 
-      const state = await configure(webgpu, 'webgpu')
+      const state = await configure(fiber, 'webgpu')
       await act(async () =>
         roots[roots.length - 1].render(
           <mesh name="node">
@@ -250,7 +241,7 @@ describe('entries', () => {
       }
 
       // A WebGPU root takes the same instance without complaint
-      const state = await configure(webgpu, 'webgpu')
+      const state = await configure(fiber, 'webgpu')
       const material = new MeshBasicNodeMaterial()
       await act(async () => roots[roots.length - 1].render(<mesh name="node" material={material} />))
       expect((state.scene.getObjectByName('node') as Mesh).material).toBe(material)
@@ -319,8 +310,8 @@ describe('entries', () => {
       class CustomMesh extends Mesh {}
       fiber.extend({ Mesh: CustomMesh })
       try {
-        for (const entry of [fiber, legacy, webgpu]) {
-          const state = await configure(entry, entry === webgpu ? 'webgpu' : 'webgl')
+        for (const entry of [fiber, legacy]) {
+          const state = await configure(entry, entry === fiber ? 'webgpu' : 'webgl')
           await act(async () => roots[roots.length - 1].render(<mesh name="custom" />))
           expect(state.scene.getObjectByName('custom')).toBeInstanceOf(CustomMesh)
         }
@@ -340,9 +331,8 @@ describe('entries', () => {
     it('is the shared core of whichever renderer loaded first, and the same for both', async () => {
       expect(hasThree()).toBe(true) // earlier tests in this file loaded a renderer
       const three = getThree()
-      expect(three.Vector3).toBe(webgpu.createRoot === undefined ? undefined : three.Vector3)
       const gl = await configure(legacy)
-      const gpu = await configure(webgpu, 'webgpu')
+      const gpu = await configure(fiber, 'webgpu')
       expect(gl.internal.support.three.Vector3).toBe(three.Vector3)
       expect(gpu.internal.support.three.Vector3).toBe(three.Vector3)
       await expect(whenThree()).resolves.toBe(three)

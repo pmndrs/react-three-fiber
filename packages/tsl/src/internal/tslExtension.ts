@@ -27,8 +27,8 @@ export function createResourceState(): Pick<RootState, (typeof SHARED_KEYS)[numb
 
 function setup(store: RootStore): void {
   const primary = store.getState().primaryStore
-  // A primary (or a single canvas) owns its maps. Any renderer: test-renderer/webgpu runs the hooks
-  // on WebGL roots.
+  // A primary (or a single canvas) owns its maps. Any renderer: the test renderer runs the hooks on
+  // WebGL roots.
   if (!primary || primary === store) {
     store.setState(createResourceState())
     // configureTSL's uniforms, if any, go straight onto the fresh maps.

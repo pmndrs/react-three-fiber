@@ -13,7 +13,7 @@
  * - `@react-three/fiber` downloads nothing of three eagerly. Its WebGPU support is a lazy chunk
  *   whose closure carries the WebGPU renderer only, and no chunk carries the WebGL one (that is
  *   `/legacy`'s).
- * - `/webgpu` carries the WebGPU renderer statically and never the WebGL one; `/legacy` the reverse.
+ * - `/legacy` carries the WebGL renderer statically and never the WebGPU one.
  *
  * Usage: node scripts/verify-treeshake.js          (R3F_TREESHAKE_DUMP=1 keeps the outputs)
  */
@@ -33,7 +33,6 @@ const WORK_DIR = path.join(ROOT, 'node_modules/.cache/r3f-verify-treeshake')
 const ENTRIES = {
   root: path.join(FIBER_DIST, 'index.mjs'),
   legacy: path.join(FIBER_DIST, 'legacy.mjs'),
-  webgpu: path.join(FIBER_DIST, 'webgpu/index.mjs'),
   extension: path.join(FIBER_DIST, 'extension.mjs'),
 }
 
@@ -81,8 +80,6 @@ const CASES = [
     eager: { webgl: false, webgpu: false },
     lazy: { webgpu: { webgl: false, webgpu: true } },
   },
-  { name: 'WebGPU app (/webgpu)', app: 'webgpu', eager: { webgl: false, webgpu: true } },
-  { name: 'WebGPU app + library on root', app: 'webgpu', lib: 'root', eager: { webgl: false, webgpu: true } },
   { name: 'Legacy app (/legacy)', app: 'legacy', eager: { webgl: true, webgpu: false } },
   { name: 'Legacy app + library on root', app: 'legacy', lib: 'root', eager: { webgl: true, webgpu: false } },
   { name: 'Library only, on root (no Canvas)', lib: 'root', eager: { webgl: false, webgpu: false } },

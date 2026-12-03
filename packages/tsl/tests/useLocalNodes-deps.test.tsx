@@ -25,7 +25,7 @@ import * as THREE from 'three/webgpu'
 import { color, float } from 'three/tsl'
 import type { Node as TSLNode } from 'three/webgpu'
 
-import { createRoot, type RootStore } from '@react-three/fiber/webgpu'
+import { createRoot, type RootStore } from '@react-three/fiber'
 import { createCanvas } from '../../test-renderer/src/createTestCanvas'
 import { useLocalNodes, useUniforms, rebuildAllNodes, type LocalNodeCreator } from '../src'
 import { clearHmrCaches } from '../src/internal/hmr'

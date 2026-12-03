@@ -1,5 +1,13 @@
 # @react-three/test-renderer
 
+## Unreleased
+
+### Major Changes
+
+- `@react-three/test-renderer/webgpu` is removed (deprecated in alpha.6). Use the default entry,
+  which mocks WebGPU. It now exports `mockWebGPU` and `unmockWebGPU`; import `useTextures` from
+  `@react-three/fiber`.
+
 ## 10.0.0-alpha.6
 
 ### Major Changes

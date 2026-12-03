@@ -29,7 +29,6 @@ export default defineBuildConfig({
     'three/tsl',
     '@react-three/fiber',
     '@react-three/fiber/extension',
-    '@react-three/fiber/webgpu',
     'zustand',
     'zustand/shallow',
     'zustand/traditional',

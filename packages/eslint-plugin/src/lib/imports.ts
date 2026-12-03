@@ -6,6 +6,8 @@ export type FiberEntry = 'default' | 'legacy' | 'webgpu' | 'extension' | 'native
 const ENTRIES: Record<string, FiberEntry> = {
   '@react-three/fiber': 'default',
   '@react-three/fiber/legacy': 'legacy',
+  // Removed in v10, still recognized so the rules read code that has not migrated yet
+  // (no-removed-imports rewrites it to the root entry)
   '@react-three/fiber/webgpu': 'webgpu',
   '@react-three/fiber/extension': 'extension',
   '@react-three/fiber/native': 'native',

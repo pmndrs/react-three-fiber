@@ -1,10 +1,8 @@
-import { Canvas, useRenderTarget } from '../../packages/fiber/dist/webgpu/index'
-import type { ReactThreeFiber, ThreeElements, ThreeExports } from '../../packages/fiber/dist/webgpu/index'
-import type { RenderTarget } from 'three/webgpu'
+// The TSL hooks' types with the default fiber entry, against the built declarations.
 // The TSL hooks ship in @react-three/tsl; its declarations also carry the global TSL types
 // (UniformNodesFor, ...) used below.
+import '../../packages/fiber/dist/index'
 import { useGPUStorage, useLocalNodes, useUniform, useUniforms } from '../../packages/tsl/dist/index'
-import { createElement } from 'react'
 import { Color, Matrix2, Storage3DTexture, Vector2 } from 'three/webgpu'
 import { color, float, Fn, mix } from 'three/tsl'
 
@@ -79,21 +77,7 @@ function uniformTypeAssertions() {
   useLocalNodes(() => {}, [])
 }
 
-type Assert<T extends true> = T
-// Only the `three/webgpu` namespace: node materials, no WebGL renderer
-type HasNodeMaterialElement = Assert<'meshBasicNodeMaterial' extends keyof ThreeElements ? true : false>
-type OmitsWebGLRenderer = Assert<'WebGLRenderer' extends keyof ThreeExports ? false : true>
-export type { HasNodeMaterialElement, OmitsWebGLRenderer }
-
-function entryTypeAssertions() {
-  // The /webgpu Canvas hands onCreated WebGPU-narrowed state: no instanceof narrow needed
-  createElement(Canvas, { onCreated: (state) => void state.renderer.compute })
-
-  // Narrowed: this entry only ever constructs a WebGPURenderer, so its targets are RenderTargets
-  const fbo: RenderTarget = useRenderTarget()
-  const mesh: ReactThreeFiber.ThreeElements['mesh'] = { position: [1, 2, 3] }
-  void [fbo, mesh]
-
+function storageAndFnAssertions() {
   // Every WebGPU storage texture class is accepted by useGPUStorage
   const storage = useGPUStorage(() => ({ volume: new Storage3DTexture(4, 4, 4) }))
   storage.volume.wrapR
@@ -107,4 +91,4 @@ function entryTypeAssertions() {
 }
 
 void uniformTypeAssertions
-void entryTypeAssertions
+void storageAndFnAssertions
