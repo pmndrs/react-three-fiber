@@ -1,5 +1,11 @@
 # @react-three/fiber
 
+## Unreleased
+
+### Fixes
+
+- Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
+
 ## 10.0.0-alpha.6
 
 Full detail is in

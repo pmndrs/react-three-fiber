@@ -75,6 +75,18 @@ function loadingFn<L extends LoaderLike | ConstructorRepresentation<LoaderLike>>
   }
 }
 
+function getCacheKeys(input: InputLike, cacheKey?: InputLike): string[] {
+  const keys = cacheKey ?? input
+  const cacheKeys = (Array.isArray(keys) ? keys : [keys]) as string[]
+  const inputCount = Array.isArray(input) ? input.length : 1
+  if (cacheKeys.length !== inputCount) {
+    throw new Error(
+      `R3F: useLoader requires one cache key per input (received ${cacheKeys.length} keys for ${inputCount} inputs).`,
+    )
+  }
+  return cacheKeys
+}
+
 /**
  * Synchronously loads and caches assets with a three loader.
  *
@@ -92,7 +104,7 @@ export function useLoader<I extends InputLike, L extends LoaderLike | Constructo
   const inputs = (Array.isArray(input) ? input : [input]) as string[]
   // What to cache under. Defaults to the input URLs, but can be overridden so assets fetched
   // from URLs that change per request (signed/auth URLs) still reuse the same cache entry.
-  const cacheKeys = (Array.isArray(cacheKey ?? input) ? (cacheKey ?? input) : [cacheKey ?? input]) as string[]
+  const cacheKeys = getCacheKeys(input, cacheKey)
 
   // Create the loading function once to ensure consistent function reference across suspend calls
   const fn = loadingFn(extensions, onProgress)
@@ -155,7 +167,7 @@ useLoader.preload = function <I extends InputLike, L extends LoaderLike | Constr
   cacheKey?: InputLike,
 ): void {
   const inputs = (Array.isArray(input) ? input : [input]) as string[]
-  const cacheKeys = (Array.isArray(cacheKey ?? input) ? (cacheKey ?? input) : [cacheKey ?? input]) as string[]
+  const cacheKeys = getCacheKeys(input, cacheKey)
   // Preload each key individually so cache keys match useLoader calls
   cacheKeys.forEach((key, index) =>
     preload(() => loadingFn(extensions, onProgress)(loader, inputs[index]), [loader, key]),
@@ -170,7 +182,7 @@ useLoader.clear = function <I extends InputLike, L extends LoaderLike | Construc
   input: I,
   cacheKey?: InputLike,
 ): void {
-  const cacheKeys = (Array.isArray(cacheKey ?? input) ? (cacheKey ?? input) : [cacheKey ?? input]) as string[]
+  const cacheKeys = getCacheKeys(input, cacheKey)
   // Clear each key individually to match how they were cached (custom cache key when provided)
   cacheKeys.forEach((key) => clear([loader, key]))
 }
