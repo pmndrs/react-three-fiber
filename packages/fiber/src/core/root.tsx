@@ -269,12 +269,11 @@ export function unmountComponentAtNode<TCanvas extends HTMLCanvasElement | Offsc
   reconciler.updateContainer(null, root.fiber, null, () => {
     // A root used again since the unmount keeps its new children
     if (root.state.status !== 'closing' || root.state.token !== token) return
-    // Flush passive effect cleanups before teardown in a single commit, preventing React Refresh
-    // from re-registering and retaining unmounted canvas roots in development (#4054)
-    queueMicrotask(() => {
-      try {
-        reconciler.flushPassiveEffects?.()
-      } catch {}
+    // Effect cleanups run before teardown. Flush them instead of committing null again: React Refresh
+    // keeps a root that commits after its unmount, and with it the scene and renderer (#4054).
+    // A promise, not queueMicrotask, which test suites with fake timers replace
+    Promise.resolve().then(() => {
+      attempt(() => reconciler.flushPassiveEffects())
       teardown()
     })
   })

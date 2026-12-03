@@ -11,7 +11,7 @@ import {
   flushSync,
   useThree,
   unmountComponentAtNode,
-  reconciler,
+  _roots,
   type GLProps,
 } from '../src/index'
 import { suspend } from 'suspend-react'
@@ -423,27 +423,126 @@ describe('renderer', () => {
       },
     )
 
-    it('unmounts in a single commit and flushes passive effects before teardown', async () => {
-      const order: string[] = []
-      function Component() {
-        React.useEffect(() => {
-          return () => {
-            order.push('cleanup')
-          }
-        }, [])
-        return <mock name="test" />
+    it('runs effect cleanups while the root is still live', async () => {
+      const store = await act(async () => (await root.configure({ frameloop: 'never' })).render(null))
+      const dispose = jest.spyOn(store.getState().gl, 'dispose')
+      const seen: { registered: boolean; active: boolean; disposed: boolean }[] = []
+      function Child() {
+        React.useEffect(
+          () => () => {
+            seen.push({
+              registered: _roots.has(canvas),
+              active: store.getState().internal.active,
+              disposed: dispose.mock.calls.length > 0,
+            })
+          },
+          [],
+        )
+        return null
       }
+      await act(async () => root.render(<Child />))
+      const callback = jest.fn()
 
-      await act(async () => root.render(<Component />))
+      await act(async () => unmountComponentAtNode(canvas, callback))
 
-      const updateSpy = jest.spyOn(reconciler, 'updateContainer')
+      expect(seen).toEqual([{ registered: true, active: true, disposed: false }])
+      // Teardown is complete when act returns
+      expect(_roots.has(canvas)).toBe(false)
+      expect(dispose).toHaveBeenCalledTimes(1)
+      expect(callback).toHaveBeenCalledTimes(1)
+    })
+
+    it('completes teardown under fake timers', async () => {
+      jest.useFakeTimers()
       try {
-        await act(async () => unmountComponentAtNode(canvas))
-        expect(order).toEqual(['cleanup'])
-        expect(updateSpy).toHaveBeenCalledTimes(1)
+        const store = await act(async () => (await root.configure({ frameloop: 'never' })).render(null))
+        const dispose = jest.spyOn(store.getState().gl, 'dispose')
+        const cleanup = jest.fn()
+        function Child() {
+          React.useEffect(() => cleanup, [])
+          return null
+        }
+        await act(async () => root.render(<Child />))
+        const callback = jest.fn()
+
+        await act(async () => unmountComponentAtNode(canvas, callback))
+
+        expect(cleanup).toHaveBeenCalledTimes(1)
+        expect(_roots.has(canvas)).toBe(false)
+        expect(dispose).toHaveBeenCalledTimes(1)
+        expect(callback).toHaveBeenCalledTimes(1)
       } finally {
-        updateSpy.mockRestore()
+        jest.useRealTimers()
       }
+    })
+
+    it('does not tear down a root created again right after the unmount commit', async () => {
+      const unmounted = jest.fn()
+      function Child() {
+        React.useLayoutEffect(() => unmounted, [])
+        return null
+      }
+      const store = await act(async () => (await root.configure({ frameloop: 'never' })).render(<Child />))
+      const dispose = jest.spyOn(store.getState().gl, 'dispose')
+      const object = new THREE.Group()
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+
+      await act(async () => {
+        // A sync update commits before flushSync returns, so the old unmount's teardown is still queued
+        flushSync(() => root.unmount())
+        expect(unmounted).toHaveBeenCalledTimes(1)
+        expect(_roots.has(canvas)).toBe(true)
+        root = createRoot(canvas)
+        root.render(<primitive object={object} />)
+      })
+
+      expect(warn).toHaveBeenCalledWith('R3F.createRoot should only be called once!')
+      expect(_roots.has(canvas)).toBe(true)
+      expect(dispose).not.toHaveBeenCalled()
+      expect(store.getState().scene.children).toEqual([object])
+    })
+
+    it('reports no commit for the root after it unmounts', async () => {
+      const commits: unknown[] = []
+      const global = globalThis as { __REACT_DEVTOOLS_GLOBAL_HOOK__?: unknown }
+      const previous = global.__REACT_DEVTOOLS_GLOBAL_HOOK__
+      // The reconciler connects to the hook when it is created, so load a fresh copy of fiber
+      global.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+        supportsFiber: true,
+        renderers: new Map(),
+        inject: () => 1,
+        checkDCE() {},
+        onCommitFiberRoot: (_id: number, fiberRoot: unknown) => commits.push(fiberRoot),
+        onCommitFiberUnmount() {},
+        onPostCommitFiberRoot() {},
+      }
+      let fiber!: typeof import('../src/index')
+      let react!: typeof import('react')
+      // A second copy of three warns that it is imported twice
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      try {
+        jest.isolateModules(() => {
+          react = require('react')
+          fiber = require('../src/index')
+        })
+      } finally {
+        global.__REACT_DEVTOOLS_GLOBAL_HOOK__ = previous
+        warn.mockRestore()
+      }
+
+      const target = document.createElement('canvas')
+      const isolated = fiber.createRoot(target)
+      await react.act(async () => (await isolated.configure({ frameloop: 'never' })).render(null))
+      const fiberRoot = fiber._roots.get(target)!.fiber
+      expect(commits).toContain(fiberRoot)
+
+      await react.act(async () => isolated.unmount())
+      const unmountCommit = commits.lastIndexOf(fiberRoot)
+      await react.act(async () => {})
+
+      expect(fiber._roots.has(target)).toBe(false)
+      expect(commits.lastIndexOf(fiberRoot)).toBe(unmountCommit)
+      expect(commits.filter((root) => root === fiberRoot)).toHaveLength(2)
     })
   })
 
