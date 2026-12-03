@@ -470,9 +470,31 @@ export function createEvents(store: RootStore) {
     }
   }
 
-  /** Clean up pointer state (called on pointerup/pointercancel) */
+  /**
+   * Pointers that went up, by id, with their `pointerType`. A touch gets a new `pointerId` for every
+   * contact, so an entry kept in `pointerMap` after its pointer went up would stay for the life of
+   * the root. It cannot go on `pointerup` itself: the `click`, `contextmenu` and `dblclick` that
+   * follow the release still read that press (its `initialClick` and `initialHits`). Once another
+   * pointer goes down, those events have fired, so the entries are dropped then.
+   */
+  const releasedPointers = new Map<number, string>()
+
+  /** Drops the state of pointers that went up before `pointerId` went down */
+  function forgetReleasedPointers(pointerId: number) {
+    const { internal } = store.getState()
+    releasedPointers.delete(pointerId)
+    for (const [id, pointerType] of releasedPointers) {
+      // A mouse or pen keeps its id and may still hover: its state stays until it leaves or is pressed
+      // again. A touch that went up is gone, so its hovers end here
+      if (pointerType !== 'touch' && internal.pointerMap.get(id)?.hovered.size) continue
+      cleanupPointer(id)
+    }
+  }
+
+  /** Clean up pointer state (called on pointercancel, and for released pointers on a later pointerdown) */
   function cleanupPointer(pointerId: number) {
     const { internal } = store.getState()
+    releasedPointers.delete(pointerId)
     const pointerState = internal.pointerMap.get(pointerId)
     if (pointerState) {
       // Fire pointer out for all hovered objects
@@ -618,6 +640,7 @@ export function createEvents(store: RootStore) {
 
       // Save initial coordinates on pointer-down
       if (isPointerDown) {
+        forgetReleasedPointers(pointerId)
         const pointerState = getPointerState(internal, pointerId)
         pointerState.initialClick = [event.offsetX, event.offsetY]
         pointerState.initialHits = hits.map((hit) => hit.eventObject)
@@ -715,7 +738,8 @@ export function createEvents(store: RootStore) {
 
       // Note: Don't clear initialHits/initialClick on pointerUp!
       // The click event fires AFTER pointerUp and needs access to them.
-      // They get overwritten on the next pointerDown, which is correct behavior.
+      // They get overwritten on the pointer's next pointerDown, and dropped on another pointer's.
+      if (isPointerUp) releasedPointers.set(pointerId, (event as PointerEvent).pointerType ?? '')
     }
   }
 
