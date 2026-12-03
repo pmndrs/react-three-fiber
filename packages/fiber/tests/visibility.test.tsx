@@ -8,7 +8,10 @@ import { render, act as rtlAct } from '@testing-library/react'
 import { Canvas, useThree, useFrame, extend } from '../src/legacy'
 import { __resetWarningFlag } from '../src/core/visibility'
 import * as THREE from 'three'
-import type { RootState } from '#types'
+import type { RootState, ReconcilerRoot, RootStore } from '#types'
+import { createCanvas } from '../../test-renderer/src/createTestCanvas'
+import { createRoot as createLegacyRoot } from '../src/legacy'
+import { createRoot as createDefaultRoot } from '../src'
 
 // Reset warning flag before each test to ensure clean state
 beforeEach(() => {
@@ -567,5 +570,308 @@ describe('visibility events', () => {
 
       warnSpy.mockRestore()
     })
+  })
+})
+
+//* Frustum Events On Both Entries ==============================
+// onFramed and the frustum half of onVisible are CPU math off the camera, the same on WebGL and
+// WebGPU. These run on a bare root so a test can move the camera and objects between frames.
+
+describe.each([
+  ['legacy (WebGL)', createLegacyRoot],
+  ['default (WebGPU)', createDefaultRoot],
+])('frustum events on the %s entry', (_, createRoot) => {
+  const roots: ReconcilerRoot<HTMLCanvasElement>[] = []
+
+  afterEach(async () => {
+    for (const root of roots.splice(0)) await act(async () => root.unmount())
+    vi.restoreAllMocks()
+  })
+
+  async function setup() {
+    const root = createRoot(createCanvas())
+    roots.push(root)
+    const store: RootStore = await act(async () => (await root.configure()).render(null))
+    const render = (children: React.ReactNode) => act(async () => root.render(children))
+    return { store, render }
+  }
+
+  function Box(props: React.ComponentProps<'mesh'>) {
+    return (
+      <mesh {...props}>
+        <boxGeometry />
+        <meshBasicMaterial />
+      </mesh>
+    )
+  }
+
+  const move = (object: THREE.Object3D, z: number) => {
+    object.position.set(0, 0, z)
+    object.updateMatrixWorld()
+  }
+
+  it('reports an object that starts out of view, then each entry and exit', async () => {
+    const { render } = await setup()
+    const onFramed = vi.fn()
+    const ref = React.createRef<THREE.Mesh>()
+    await render(<Box ref={ref} position={[0, 0, 1000]} onFramed={onFramed} />)
+    await advanceFrames(3)
+    expect(onFramed.mock.calls).toEqual([[false]])
+
+    move(ref.current!, 0)
+    await advanceFrames(3)
+    move(ref.current!, 1000)
+    await advanceFrames(3)
+
+    expect(onFramed.mock.calls).toEqual([[false], [true], [false]])
+  })
+
+  it('reports onVisible(false) first for an object mounted out of view', async () => {
+    // Visibility is checked before render, where three would refresh world matrices: an object
+    // mounted at z=1000 was tested at the origin and reported visible for one frame.
+    const { render } = await setup()
+    const onVisible = vi.fn()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await render(<Box position={[0, 0, 1000]} onVisible={onVisible} />)
+    await advanceFrames(3)
+
+    expect(onVisible.mock.calls).toEqual([[false]])
+  })
+
+  it('reacts to the camera moving, not only the object', async () => {
+    const { store, render } = await setup()
+    const onFramed = vi.fn()
+    await render(<Box onFramed={onFramed} />)
+    await advanceFrames(3)
+
+    const { camera } = store.getState()
+    camera.position.set(0, 0, 50)
+    camera.lookAt(0, 0, 100) // facing away from the box at the origin
+    camera.updateMatrixWorld()
+    await advanceFrames(3)
+
+    expect(onFramed.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('tracks several objects independently', async () => {
+    const { render } = await setup()
+    const onA = vi.fn()
+    const onB = vi.fn()
+    const a = React.createRef<THREE.Mesh>()
+    await render(
+      <>
+        <Box ref={a} onFramed={onA} />
+        <Box onFramed={onB} />
+      </>,
+    )
+    await advanceFrames(3)
+
+    move(a.current!, 1000)
+    await advanceFrames(3)
+
+    expect(onA.mock.calls).toEqual([[true], [false]])
+    expect(onB.mock.calls).toEqual([[true]])
+  })
+
+  it('stops reporting when the handler is removed from a still-mounted object', async () => {
+    const { store, render } = await setup()
+    const onFramed = vi.fn()
+    const ref = React.createRef<THREE.Mesh>()
+    await render(<Box ref={ref} onFramed={onFramed} />)
+    await advanceFrames(3)
+
+    await render(<Box ref={ref} />)
+    move(ref.current!, 1000)
+    await advanceFrames(3)
+
+    expect(onFramed.mock.calls).toEqual([[true]])
+    expect(store.getState().internal.visibilityRegistry.size).toBe(0)
+  })
+
+  it('onVisible follows the frustum and the visible flag', async () => {
+    const { render } = await setup()
+    const onVisible = vi.fn()
+    const ref = React.createRef<THREE.Mesh>()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await render(<Box ref={ref} onVisible={onVisible} />)
+    await advanceFrames(3)
+
+    ref.current!.visible = false
+    await advanceFrames(3)
+    ref.current!.visible = true
+    await advanceFrames(3)
+    move(ref.current!, 1000)
+    await advanceFrames(3)
+
+    expect(onVisible.mock.calls).toEqual([[true], [false], [true], [false]])
+  })
+
+  it.each([
+    [
+      'a primitive gets a new object',
+      (geometry: THREE.BufferGeometry, onFramed: () => void) => (
+        <primitive object={new THREE.Mesh(geometry)} onFramed={onFramed} />
+      ),
+    ],
+    [
+      '`args` change',
+      (geometry: THREE.BufferGeometry, onFramed: () => void) => <mesh args={[geometry]} onFramed={onFramed} />,
+    ],
+  ])('follows the replacement object when %s', async (_, element) => {
+    // The same element now holds a different three object. The registry is keyed by object, so
+    // the old entry must go and the replacement must be the one tracked.
+    const { store, render } = await setup()
+    const onFramed = vi.fn()
+    await render(element(new THREE.BoxGeometry(), onFramed))
+    await advanceFrames(3)
+    const registry = store.getState().internal.visibilityRegistry
+    const [before] = [...registry.values()].map((entry) => entry.object)
+
+    await render(element(new THREE.BoxGeometry(2, 2, 2), onFramed))
+    await advanceFrames(3)
+    const tracked = [...registry.values()].map((entry) => entry.object)
+    expect(tracked).toHaveLength(1)
+    const [after] = tracked
+    expect(after).not.toBe(before)
+    expect(after.parent).toBe(store.getState().scene)
+
+    onFramed.mockClear()
+    move(before, 1000)
+    move(after, 1000)
+    await advanceFrames(3)
+    // One report: the replacement left the view; the discarded object is no longer tracked
+    expect(onFramed.mock.calls).toEqual([[false]])
+  })
+
+  it('calls the latest onFramed closure after a re-render, not the one captured at mount', async () => {
+    // Handler registration used to sit behind a handler-count gate: swapping one inline closure
+    // for another keeps the count, so the registry kept calling the first one.
+    const { render } = await setup()
+    const log: [string, boolean][] = []
+    const ref = React.createRef<THREE.Mesh>()
+    const Tracked = ({ label }: { label: string }) => <Box ref={ref} onFramed={(inView) => log.push([label, inView])} />
+
+    await render(<Tracked label="first" />)
+    await advanceFrames(3)
+    await render(<Tracked label="second" />)
+    move(ref.current!, 1000)
+    await advanceFrames(3)
+
+    expect(log).toEqual([
+      ['first', true],
+      ['second', false],
+    ])
+  })
+
+  it('does not re-report onFramed when another handler is added or removed', async () => {
+    // Adding or removing a handler changes the count, and the old gate then rebuilt the entry with
+    // no last-known state, so onFramed fired again although the object never moved.
+    const { render } = await setup()
+    const onFramed = vi.fn()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await render(<Box onFramed={onFramed} />)
+    await advanceFrames(3)
+    await render(<Box onFramed={onFramed} onVisible={() => {}} />)
+    await advanceFrames(3)
+    await render(<Box onFramed={onFramed} />)
+    await advanceFrames(3)
+
+    expect(onFramed.mock.calls).toEqual([[true]])
+  })
+
+  describe('objects without geometry of their own', () => {
+    // three's Frustum.intersectsObject reads a geometry's bounding sphere and throws without one.
+    // That threw inside the per-frame visibility job, which then reported nothing for any object.
+
+    it('a group is in view while any of its contents are', async () => {
+      const { render } = await setup()
+      const onFramed = vi.fn()
+      const group = React.createRef<THREE.Group>()
+      const error = vi.spyOn(console, 'error')
+      await render(
+        <group ref={group} onFramed={onFramed}>
+          {/* Its own origin stays in view throughout: only the contents decide */}
+          <Box position={[0, 0, 0]} />
+        </group>,
+      )
+      await advanceFrames(3)
+
+      group.current!.children[0].position.set(0, 0, 1000)
+      await advanceFrames(3)
+      group.current!.children[0].position.set(0, 0, 0)
+      await advanceFrames(3)
+
+      expect(onFramed.mock.calls).toEqual([[true], [false], [true]])
+      expect(error).not.toHaveBeenCalled()
+    })
+
+    it('an object with no geometry anywhere below it is tested by its position', async () => {
+      const { render } = await setup()
+      const onLight = vi.fn()
+      const onEmpty = vi.fn()
+      const empty = React.createRef<THREE.Group>()
+      await render(
+        <>
+          <pointLight position={[0, 0, 0]} onFramed={onLight} />
+          <group ref={empty} position={[0, 0, 0]} onFramed={onEmpty} />
+        </>,
+      )
+      await advanceFrames(3)
+      move(empty.current!, 1000)
+      await advanceFrames(3)
+
+      expect(onLight.mock.calls).toEqual([[true]])
+      expect(onEmpty.mock.calls).toEqual([[true], [false]])
+    })
+
+    it('does not stop other objects from being reported', async () => {
+      const { render } = await setup()
+      const onMesh = vi.fn()
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      await render(
+        <>
+          <group onVisible={() => {}} />
+          <Box onFramed={onMesh} />
+        </>,
+      )
+      await advanceFrames(3)
+
+      expect(onMesh.mock.calls).toEqual([[true]])
+    })
+  })
+})
+
+describe('occlusion on WebGL', () => {
+  const roots: ReconcilerRoot<HTMLCanvasElement>[] = []
+  afterEach(async () => {
+    for (const root of roots.splice(0)) await act(async () => root.unmount())
+    vi.restoreAllMocks()
+  })
+
+  it('warns exactly once per session, across objects and roots, and never enables', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const stores: RootStore[] = []
+    for (let i = 0; i < 2; i++) {
+      const root = createLegacyRoot(createCanvas())
+      roots.push(root)
+      stores.push(
+        await act(async () =>
+          (await root.configure({ occlusion: true })).render(
+            <>
+              <mesh onOccluded={() => {}} />
+              <mesh onVisible={() => {}} />
+            </>,
+          ),
+        ),
+      )
+    }
+    await advanceFrames(3)
+
+    const warnings = warn.mock.calls.filter(([message]) => String(message).includes('require WebGPU'))
+    expect(warnings).toHaveLength(1)
+    for (const store of stores) {
+      expect(store.getState().internal.occlusionEnabled).toBe(false)
+      expect(store.getState().internal.occlusionObserver).toBeNull()
+    }
   })
 })
