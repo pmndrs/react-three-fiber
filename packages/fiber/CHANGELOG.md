@@ -6,6 +6,8 @@
 
 - `onOccluded` / `onVisible` added to an already-tracked object fire when occlusion was already on.
 - An object mounted out of view no longer reports `onFramed(true)` / `onVisible(true)` for one frame.
+- `onFramed` / `onVisible` on a group or other object without geometry no longer throw every frame
+  and silence visibility events for the whole root.
 
 ## 10.0.0-alpha.6
 

@@ -3,7 +3,7 @@
 // Includes WebGPU occlusion query support via Node-based observer
 // Author: DennisSmolek
 
-import type { Frustum, Material, Mesh, Object3D } from 'three'
+import type { Box3, Frustum, Material, Mesh, Object3D, Vector3 } from 'three'
 import type { Node } from 'three/webgpu'
 import { updateFrustum } from './utils'
 import { getThree } from './three'
@@ -317,15 +317,11 @@ export function checkVisibility(state: RootState): void {
     let inFrustum: boolean | null = null
     const computeFrustum = () => {
       if (inFrustum === null) {
-        // Ensure object has updated bounding sphere for accurate check
-        if ((object as Mesh).geometry?.boundingSphere === null) {
-          ;(object as Mesh).geometry?.computeBoundingSphere()
-        }
         // This runs before render, which is where three refreshes world matrices. Without this a
         // newly mounted object is tested at the origin (an identity matrixWorld), so one placed out
         // of view reported onFramed(true) and then onFramed(false) a frame later.
         object.updateWorldMatrix(true, false)
-        inFrustum = tempFrustum!.intersectsObject(object)
+        inFrustum = intersectsFrustum(tempFrustum!, object)
       }
       return inFrustum
     }
@@ -385,6 +381,32 @@ export function checkVisibility(state: RootState): void {
 }
 
 //* Utility Functions ==============================
+
+let tempBox: Box3 | undefined
+let tempPoint: Vector3 | undefined
+
+/**
+ * Whether an object is at least partly inside the frustum. `object.matrixWorld` must be current.
+ *
+ * Frustum.intersectsObject reads the bounding sphere of the object's own geometry (or of an
+ * InstancedMesh, BatchedMesh or SkinnedMesh), and throws for anything without one. A group, light
+ * or bare Object3D carries none, so it is tested by the bounds of what it contains, or by its
+ * position when it contains no geometry at all.
+ */
+function intersectsFrustum(frustum: Frustum, object: Object3D): boolean {
+  const geometry = (object as Mesh).geometry
+  if (geometry || (object as { boundingSphere?: unknown }).boundingSphere !== undefined) {
+    return frustum.intersectsObject(object)
+  }
+
+  const three = getThree()
+  tempBox ??= new three.Box3()
+  tempPoint ??= new three.Vector3()
+  tempBox.setFromObject(object)
+  return tempBox.isEmpty()
+    ? frustum.containsPoint(tempPoint.setFromMatrixPosition(object.matrixWorld))
+    : frustum.intersectsBox(tempBox)
+}
 
 /**
  * Check if an object has any visibility handlers registered.

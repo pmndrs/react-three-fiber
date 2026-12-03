@@ -15,6 +15,11 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 - An object mounted out of view reports `onFramed(false)` / `onVisible(false)` from its first check.
   The check runs before render, where three refreshes world matrices, so a new object was tested at
   the origin and reported `true`, then `false` a frame later.
+- `onFramed` and `onVisible` work on a group, a light or any other object without geometry of its
+  own, as the visibility docs promise. three's `Frustum.intersectsObject` throws for those, and it
+  threw inside the per-frame visibility job, so no object on that root got visibility events at
+  all. Such an object is now in view while the bounds of what it contains are, or while its
+  position is when it contains no geometry.
 
 ## 10.0.0-alpha.6
 

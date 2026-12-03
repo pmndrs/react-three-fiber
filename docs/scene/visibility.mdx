@@ -18,7 +18,7 @@ Add any of these handlers to a mesh (or any `Object3D`). They are debounced inte
 
 ### onFramed — frustum culling
 
-Fires when the object enters or exits the camera frustum. The check uses the object's bounding sphere via `THREE.Frustum.intersectsObject()`.
+Fires when the object enters or exits the camera frustum. The check uses the object's bounding sphere via `THREE.Frustum.intersectsObject()`. A group, light or other object without geometry of its own is in view while the bounds of what it contains are, or, when it contains no geometry, while its position is.
 
 ```tsx
 function FrustumAwareObject() {
