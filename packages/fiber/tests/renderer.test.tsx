@@ -901,6 +901,33 @@ describe('renderer', () => {
     expect(group.current!.children[1]).toBe(second.current)
   })
 
+  it('should keep the order of adjacent siblings reconstructed in the same commit', async () => {
+    const group = React.createRef<THREE.Group>()
+    const second = React.createRef<THREE.Mesh>()
+    const third = React.createRef<THREE.Mesh>()
+
+    const Test = ({ geometry }: { geometry?: THREE.BufferGeometry }) => (
+      <group ref={group}>
+        <mesh name="first" />
+        <mesh name="second" ref={second} args={[geometry]} />
+        <mesh name="third" ref={third} args={[geometry]} />
+        <mesh name="fourth" />
+      </group>
+    )
+
+    await act(async () => root.render(<Test />))
+    const before = [second.current, third.current]
+
+    const geometry = new THREE.BoxGeometry()
+    await act(async () => root.render(<Test geometry={geometry} />))
+    expect(second.current).not.toBe(before[0])
+    expect(third.current).not.toBe(before[1])
+    expect(second.current!.geometry).toBe(geometry)
+    expect(third.current!.geometry).toBe(geometry)
+    expect(group.current!.children.map((child) => child.name)).toEqual(['first', 'second', 'third', 'fourth'])
+    expect(group.current!.children.slice(1, 3)).toEqual([second.current, third.current])
+  })
+
   it('should handle the object prop reactively', async () => {
     const ref = React.createRef<THREE.Object3D>()
     const child = React.createRef<THREE.Object3D>()

@@ -447,18 +447,20 @@ function swapReconstructedInstances(): void {
 
         // Keep the object's place among its siblings: insert it before the next one already in the scene
         const index = parent.children.indexOf(instance)
-        const next =
-          index === -1
-            ? undefined
-            : parent.children
-                .slice(index + 1)
-                .find(
-                  (sibling) =>
-                    !pending.has(sibling) && !sibling.props.attach && sibling.object?.parent === parent.object,
-                )
-        if (next) {
-          const children = parent.object.children
-          children.splice(children.indexOf(instance.object), 1)
+        let next: Instance | undefined
+        if (index !== -1) {
+          for (let i = index + 1; i < parent.children.length; i++) {
+            const sibling = parent.children[i]
+            if (!pending.has(sibling) && !sibling.props.attach && sibling.object?.parent === parent.object) {
+              next = sibling
+              break
+            }
+          }
+        }
+        const children = parent.object.children
+        const current = children.indexOf(instance.object)
+        if (next && current !== -1) {
+          children.splice(current, 1)
           children.splice(children.indexOf(next.object), 0, instance.object)
         }
       }
