@@ -8,6 +8,9 @@ on:
       - 'master'
       - 'v10'
   pull_request: {}
+  # The publish workflow (canary.yml) calls this as the gate before every prerelease, so a release
+  # runs exactly what CI runs, on the commit being published.
+  workflow_call: {}
 jobs:
   build:
     name: Build, lint, and test (React ${{ matrix.react-version }})
