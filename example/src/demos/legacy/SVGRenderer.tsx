@@ -33,6 +33,7 @@ export default function () {
 
   return (
     <Canvas gl={gl} camera={{ position: [0, 0, 50] }} eventSource={gl.domElement}>
+      {/* eslint-disable-next-line @react-three/prefer-canvas-background -- three's SVGRenderer reads a plain scene.background color, not the Environment the prop mounts */}
       <color attach="background" args={['#dedddf']} />
       <TorusKnot />
     </Canvas>

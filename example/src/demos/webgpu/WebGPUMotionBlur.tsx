@@ -14,7 +14,7 @@
  */
 
 import { useRef, useEffect, useState, useMemo } from 'react'
-// The /webgpu entry types `state.renderer` as a WebGPURenderer, which this demo needs for `renderer.backend`
+// @react-three/fiber types `state.renderer` as a WebGPURenderer, which this demo needs for `renderer.backend`
 import { Canvas, useFrame, useTexture, useThree } from '@react-three/fiber'
 import { useControls } from 'leva'
 import { OrbitControls } from '@react-three/drei'
@@ -93,6 +93,7 @@ function AnimatedCharacter({ speed = 1 }: { speed?: number }) {
     let disposed = false
     const loader = new GLTFLoader()
 
+    // eslint-disable-next-line @react-three/prefer-useloader -- loads into the module-level cachedModel so the skinned model survives HMR
     loader.load('/models/Xbot.glb', (gltf) => {
       // Don't set state if component unmounted during load
       if (disposed) return

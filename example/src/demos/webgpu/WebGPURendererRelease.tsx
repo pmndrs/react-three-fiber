@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import * as THREE from 'three/webgpu'
 
 /**
- * Repro for #3926: unmounting a `<Canvas renderer>` must release the renderer R3F created.
+ * Repro for #3926: unmounting a WebGPU `<Canvas>` must release the renderer R3F created.
  *
  * Each mount records its GPU device. Unmount the canvas and watch that device's row: on v10 before
  * the fix it stays `alive` forever, because nothing called `renderer.dispose()`. With the fix

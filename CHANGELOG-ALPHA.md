@@ -25,6 +25,14 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 - `@react-three/test-renderer` exports `mockWebGPU` and `unmockWebGPU` from its default entry (they
   were only on the removed `/webgpu` entry).
 
+### Examples
+
+- The repo's ESLint config runs the plugin's `recommended` and `migration` rules over `example/src`.
+  `legacy/SVGRenderer` keeps `<color attach="background">`, since three's `SVGRenderer` reads a
+  plain color, and `WebGPUMotionBlur` keeps loading its model in an effect for its HMR cache; both
+  say so in an `eslint-disable` comment. The WebGPU demos no longer describe the removed `/webgpu`
+  entry.
+
 ### eslint-plugin
 
 - `no-removed-imports` reports `@react-three/fiber/webgpu` and `@react-three/test-renderer/webgpu`
