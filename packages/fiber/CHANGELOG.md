@@ -4,8 +4,11 @@
 
 ### Bug Fixes
 
-- `<Canvas>` mounts the scene as soon as an async renderer (WebGPU, or an async `gl` / `renderer`
-  factory) is ready, instead of up to 300ms later (#4063).
+- `useLoader` names the URL when a loader's `loadAsync` rejects, keeping the original error as `cause` and rethrowing an `AbortError` as is (#4064).
+- Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
+- `onDoubleClick` fires in Chrome: a `dblclick`, which has no `pointerId`, reads the pointer that last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press (#4053).
+- Loading both the default and `/legacy` entry types no longer fails with `TS2320` under `skipLibCheck: false`: bare `<pMREMGenerator />` is no longer an ambient JSX element (#4032).
+- `<Canvas>` mounts the scene as soon as an async renderer (WebGPU, or an async `gl` / `renderer` factory) is ready, instead of up to 300ms later (#4063).
 
 ## 10.0.0-alpha.6
 

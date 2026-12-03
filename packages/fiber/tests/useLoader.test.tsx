@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { act } from 'react'
+import { renderToString } from 'react-dom/server'
 import * as THREE from 'three'
 
 import { createRoot, useLoader, ObjectMap, extend } from '../src'
@@ -243,6 +244,28 @@ describe('useLoader', () => {
     useLoader.clear(TestLoader, SIGNED, CACHE_KEY)
   })
 
+  it.each([
+    { urls: ['/a.glb', '/b.glb'], keys: ['a'] },
+    { urls: ['/a.glb'], keys: ['a', 'b'] },
+  ])('rejects mismatched cache keys before calling the loader (%#)', ({ urls, keys }) => {
+    class TestLoader extends THREE.Loader<string, string> {
+      loadAsync = vi.fn(async (url: string) => url)
+    }
+
+    const loader = new TestLoader()
+    const message = 'useLoader requires one cache key per input'
+
+    const Component = () => {
+      useLoader(loader, urls, undefined, undefined, keys)
+      return null
+    }
+
+    expect(() => renderToString(<Component />)).toThrow(message)
+    expect(() => useLoader.preload(loader, urls, undefined, undefined, keys)).toThrow(message)
+    expect(() => useLoader.clear(loader, urls, keys)).toThrow(message)
+    expect(loader.loadAsync).not.toHaveBeenCalled()
+  })
+
   it('can abort loader with loadAsync and clears suspend', async () => {
     const URL_SLOW = '/slow-load.glb'
     let abortCalled = false
@@ -348,5 +371,88 @@ describe('useLoader', () => {
     const newLoader = useLoader.loader(AbortableLoader)
     newLoader.abort()
     useLoader.clear(AbortableLoader, URL_SLOW)
+  })
+
+  describe('loadAsync rejections', () => {
+    /** Renders useLoader with a loader whose loadAsync rejects with `rejection`; returns what the boundary caught */
+    async function catchLoadError(url: string, rejection: unknown) {
+      class FailingLoader extends THREE.Loader<string, string> {
+        loadAsync(_url: string): Promise<string> {
+          return Promise.reject(rejection)
+        }
+        load(_url: string, _onLoad: (result: string) => void): void {}
+      }
+
+      const originalError = console.error
+      console.error = vi.fn()
+
+      let caughtError: any = null
+      class TestErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
+        state = { hasError: false }
+        static getDerivedStateFromError() {
+          return { hasError: true }
+        }
+        componentDidCatch(error: Error) {
+          caughtError = error
+        }
+        render() {
+          if (this.state.hasError) return null
+          return this.props.children
+        }
+      }
+
+      const Component = () => {
+        const result = useLoader(FailingLoader, url)
+        return <mesh name={result} />
+      }
+
+      try {
+        await act(async () => {
+          root.render(
+            <TestErrorBoundary>
+              <React.Suspense fallback={null}>
+                <Component />
+              </React.Suspense>
+            </TestErrorBoundary>,
+          )
+        })
+      } finally {
+        console.error = originalError
+        useLoader.clear(FailingLoader, url)
+      }
+
+      return caughtError
+    }
+
+    it('names the URL when loadAsync rejects', async () => {
+      const URL_BLOCKED = '/hdri/blocked.exr'
+      const networkError = new TypeError('Failed to fetch')
+
+      const caughtError = await catchLoadError(URL_BLOCKED, networkError)
+
+      expect(caughtError).toBeInstanceOf(Error)
+      expect(caughtError.message).toBe(`Could not load ${URL_BLOCKED}: Failed to fetch`)
+      expect(caughtError.cause).toBe(networkError)
+    })
+
+    it('gives a readable message for an Event rejection', async () => {
+      // ImageLoader (and so TextureLoader) rejects with the image's `error` Event, which has no message
+      const URL_IMAGE = '/textures/missing.png'
+      const event = new Event('error')
+
+      const caughtError = await catchLoadError(URL_IMAGE, event)
+
+      expect(caughtError.message).toBe(`Could not load ${URL_IMAGE}: error`)
+      expect(caughtError.cause).toBe(event)
+    })
+
+    it('rethrows an AbortError unwrapped', async () => {
+      const abortError = new DOMException('The operation was aborted.', 'AbortError')
+
+      const caughtError = await catchLoadError('/aborted.glb', abortError)
+
+      expect(caughtError).toBe(abortError)
+      expect(caughtError.name).toBe('AbortError')
+    })
   })
 })

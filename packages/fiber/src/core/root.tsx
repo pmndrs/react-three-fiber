@@ -214,6 +214,16 @@ function Provider<TCanvas extends HTMLCanvasElement | OffscreenCanvas>({
   return <context.Provider value={store}>{children}</context.Provider>
 }
 
+// Teardown is best-effort, but one failing step must not skip the rest, least of all the renderer
+// release at the end. Failures are reported rather than swallowed.
+function attempt<T>(step: () => T): T | undefined {
+  try {
+    return step()
+  } catch (error) {
+    console.warn('[R3F] Error while unmounting root; teardown may be incomplete:', error)
+  }
+}
+
 /**
  * Unmount the root on `canvas`. The teardown runs once React has committed the unmount, and waits
  * for a renderer that is still being created. `callback` runs when the root is gone: after the
@@ -238,8 +248,12 @@ export function unmountComponentAtNode<TCanvas extends HTMLCanvasElement | Offsc
   reconciler.updateContainer(null, root.fiber, null, () => {
     if (root.state.status !== 'closing' || root.state.token !== claim) return
 
-    // Effect cleanups flush before the next update
-    reconciler.updateContainer(null, root.fiber, null, () => {
+    // Effect cleanups run before teardown. Flush them instead of committing null again: React Refresh
+    // keeps a root that commits after its unmount, and with it the scene and renderer (#4054).
+    // A promise, not queueMicrotask, which test suites with fake timers may replace
+    Promise.resolve().then(() => {
+      attempt(() => reconciler.flushPassiveEffects())
+      // The root may have been used again while its cleanups ran
       if (root.state.status !== 'closing' || root.state.token !== claim) return
 
       // A renderer still being created has to exist, and be leased, before it can be released
@@ -261,16 +275,6 @@ export function unmountComponentAtNode<TCanvas extends HTMLCanvasElement | Offsc
     const state = root!.store.getState()
     const internal = state.internal
     internal.active = false
-
-    // Teardown is best-effort, but one failing step must not skip the rest, least of all the
-    // renderer release at the end. Failures are reported rather than swallowed.
-    const attempt = <T,>(step: () => T): T | undefined => {
-      try {
-        return step()
-      } catch (error) {
-        console.warn('[R3F] Error while unmounting root; teardown may be incomplete:', error)
-      }
-    }
 
     // A dead Canvas must not follow display changes. Done here rather than when unmount() is
     // called, so an unmount cancelled by a remount keeps its watcher. A configure that was still
