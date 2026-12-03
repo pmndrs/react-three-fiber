@@ -13,7 +13,13 @@ import { createRoot as createRootImpl } from './core/root'
 import { Canvas as CanvasImpl } from './web/Canvas'
 import { webglSupport } from './support/webgl'
 import type * as ReactThreeFiber from '../types/entries/legacy'
-import type { ReconcilerRoot, RendererProvider, ThreeElementsOf, RenderTargetOptions } from '#types'
+import type {
+  ReconcilerRoot,
+  RendererProvider,
+  ThreeElementsOf,
+  IntrinsicThreeElements,
+  RenderTargetOptions,
+} from '#types'
 export type { ReactThreeFiber }
 export type * from '../types/three'
 export * from './core'
@@ -120,11 +126,9 @@ export type ThreeExports = typeof import('three')
 
 export interface ThreeElements extends ThreeElementsOf<ThreeExports> {}
 
-// react/jsx-runtime and react/jsx-dev-runtime inherit React's IntrinsicElements. `pMREMGenerator`
-// is the one element whose class differs between the entries' three namespaces, so a program that
-// loads two entries' types cannot also augment React with the same name from both.
+// react/jsx-runtime and react/jsx-dev-runtime inherit React's IntrinsicElements
 declare module 'react' {
   namespace JSX {
-    interface IntrinsicElements extends Omit<ThreeElements, 'pMREMGenerator'> {}
+    interface IntrinsicElements extends IntrinsicThreeElements<ThreeElements> {}
   }
 }

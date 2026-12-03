@@ -17,13 +17,10 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 - `onDoubleClick` fires in Chrome: a `dblclick` has no `pointerId`, so it now reads the pointer that
   last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press
   ([#4053](https://github.com/pmndrs/react-three-fiber/issues/4053)).
-- A program that loads the types of both the default import and `/legacy` typechecks again under
-  `skipLibCheck: false`. Each entry augments React's ambient `IntrinsicElements` with its own
-  `ThreeElements` without `pMREMGenerator`, the one element whose class differs between the entries'
-  namespaces (the `three/webgpu` generator versus the WebGL one), so the merged JSX map held two
-  non-identical declarations and strict consumers got `error TS2320` on React's own types
-  ([#4032](https://github.com/pmndrs/react-three-fiber/issues/4032)). `ThreeElements['pMREMGenerator']`
-  is unchanged on every entry for typed usage.
+- Loading both the default and `/legacy` entry types in one program no longer fails with `TS2320`
+  under `skipLibCheck: false`: the ambient JSX map omits `pMREMGenerator`, whose class differs
+  between the entries; `ThreeElements['pMREMGenerator']` is unchanged
+  ([#4032](https://github.com/pmndrs/react-three-fiber/issues/4032)).
 
 ## 10.0.0-alpha.6
 

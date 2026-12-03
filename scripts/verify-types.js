@@ -102,7 +102,7 @@ function verifyDtsFile(filename, config) {
   // Each entry augments react's JSX with its own map, minus the one element that differs between
   // the entries' namespaces; the shared chunk must not (it would give every entry every element)
   if (
-    !/declare module 'react' \{\s*namespace JSX \{\s*interface IntrinsicElements extends Omit<ThreeElements/.test(
+    !/declare module 'react' \{\s*namespace JSX \{\s*interface IntrinsicElements extends (?:[\w$]+<)?ThreeElements\b/.test(
       content,
     )
   ) {
