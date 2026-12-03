@@ -146,7 +146,7 @@ Prefer clean, minimal code patterns:
 ## Commits & Releases
 
 - **Conventional commits**: `feat:`, `fix:`, `chore:`, `docs:`
-- **Release**: `pnpm release` (build + publish all packages under the `alpha` dist-tag); `pnpm release:dry` to check first
+- **Release**: `pnpm release` (build + publish all packages under the dist-tag their version implies, `alpha` for `10.0.0-alpha.N`; `scripts/release.js`); `pnpm release:dry` to check first
 - **Changelogs**: `CHANGELOG-ALPHA.md` at the root has the full v10 alpha notes; each package has a short `CHANGELOG.md` that links to it. New entries go under `## Unreleased` in `CHANGELOG-ALPHA.md`, plus the package changelog when the change is user-facing.
 - **Breaking changes** also go on the docs page `docs/migration/breaking-changes.mdx` and, when they need steps, in `docs/migration/v10.mdx`.
 
@@ -163,4 +163,5 @@ Prefer clean, minimal code patterns:
 - **Peer**: react and react-dom `>=19.0 <19.4`, three `>=0.185.0`
 - **State**: zustand@5
 - **Build**: unbuild with Rollup alias plugin
+- **Frame loop**: `@pmndrs/scheduler` (`useFrame` phases; its internals are tested upstream)
 - **Runtime**: suspend-react, react-use-measure, its-fine, dequal
