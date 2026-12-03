@@ -8,19 +8,10 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 ### Bug Fixes
 
-- `useLoader` names the URL again when a loader's `loadAsync` rejects. Since v10 prefers
-  `loadAsync`, a network failure surfaced as a bare `TypeError: Failed to fetch`; it is now
-  `Could not load <url>: Failed to fetch`, as the `load` fallback already reported, with the
-  original error as `cause`. An `AbortError` is rethrown as is
-  ([#4064](https://github.com/pmndrs/react-three-fiber/issues/4064)).
+- `useLoader` names the URL when a loader's `loadAsync` rejects (`Could not load <url>: Failed to fetch`), keeping the original error as `cause` and rethrowing an `AbortError` as is ([#4064](https://github.com/pmndrs/react-three-fiber/issues/4064)).
 - Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
-- `onDoubleClick` fires in Chrome: a `dblclick` has no `pointerId`, so it now reads the pointer that
-  last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press
-  ([#4053](https://github.com/pmndrs/react-three-fiber/issues/4053)).
-- Loading both the default and `/legacy` entry types in one program no longer fails with `TS2320`
-  under `skipLibCheck: false`: the ambient JSX map omits `pMREMGenerator`, whose class differs
-  between the entries; `ThreeElements['pMREMGenerator']` is unchanged
-  ([#4032](https://github.com/pmndrs/react-three-fiber/issues/4032)).
+- `onDoubleClick` fires in Chrome: a `dblclick` has no `pointerId`, so it reads the pointer that last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press ([#4053](https://github.com/pmndrs/react-three-fiber/issues/4053)).
+- Loading both the default and `/legacy` entry types no longer fails with `TS2320` under `skipLibCheck: false`: bare `<pMREMGenerator />` is no longer an ambient JSX element, while `ThreeElements['pMREMGenerator']` is unchanged ([#4032](https://github.com/pmndrs/react-three-fiber/issues/4032)).
 
 ## 10.0.0-alpha.6
 
