@@ -401,7 +401,7 @@ describe('useEnvironment', () => {
         expect(texture).toBeUndefined()
         // useLoader names the URL and keeps the decoder's own error as the cause.
         expect((error as Error).message).toBe('Could not load ./broken.jpg: decode failed')
-        expect((error as Error).cause).toBe(failure)
+        expect((error as Error & { cause?: unknown }).cause).toBe(failure)
         expect(revokeObjectURL).toHaveBeenCalledWith('blob:broken')
       } finally {
         Object.assign(URL, statics)
