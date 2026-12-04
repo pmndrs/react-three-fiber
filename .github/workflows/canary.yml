@@ -1,18 +1,36 @@
-name: Canary Release
+# Every npm publish from CI lives in this one file: canaries from `v10`, prereleases from the
+# `alpha`, `beta` and `rc` branches. npm trusted publishing (OIDC) trusts a workflow by its
+# *filename*, and each package's trusted publisher already names `canary.yml` -- so a release job here
+# needs no new npm configuration, where a separate `release.yml` would need one registered per
+# package before its first run. See docs/development/BUILD.md → Releasing.
+name: Publish
 
 on:
   push:
-    branches: [v10]
+    branches: [v10, alpha, beta, rc]
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and verify, then stop before publishing anything'
+        type: boolean
+        default: true
 
-permissions:
-  id-token: write # Required for npm OIDC
-  contents: read
+# One publish per branch at a time. A run already publishing is never cancelled -- half a release on
+# npm is worse than a late one -- so a newer push waits for it.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
 
 jobs:
   canary:
     name: Publish canary
+    if: ${{ !contains(fromJSON('["alpha","beta","rc"]'), github.ref_name) }}
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Required for npm OIDC
+      contents: read
     steps:
       - name: Checkout repo
         uses: actions/checkout@v5
@@ -62,6 +80,7 @@ jobs:
           done
 
       - name: Publish to npm
+        if: ${{ !inputs.dry_run }}
         run: |
           pnpm --filter @react-three/fiber publish --tag canary --no-git-checks --provenance
           pnpm --filter @react-three/tsl publish --tag canary --no-git-checks --provenance
@@ -69,3 +88,98 @@ jobs:
           pnpm --filter @react-three/eslint-plugin publish --tag canary --no-git-checks --provenance
         env:
           NODE_AUTH_TOKEN: ''
+
+  # ---------------------------------------------------------------------------------------------
+  # Prereleases: a push to `alpha`, `beta` or `rc` publishes the versions in the manifests under the
+  # dist-tag of the same name, then tags the commit and opens a GitHub prerelease.
+
+  # The gate is CI itself, called rather than copied, so it cannot drift from what PRs run: the
+  # React matrix, headless WebGPU and the docs checks, on this exact commit.
+  test:
+    name: Test
+    if: ${{ contains(fromJSON('["alpha","beta","rc"]'), github.ref_name) }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+
+  release:
+    name: Publish prerelease
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # npm OIDC (trusted publishing) and provenance
+      contents: read
+    outputs:
+      version: ${{ steps.publish.outputs.version }}
+      tag: ${{ steps.publish.outputs.tag }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      # Node 24 ships npm 11, which trusted publishing needs (>= 11.5.1).
+      - name: Use Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      # Order is load-bearing: build, then verify, then publish, all on this runner. The gate ran on
+      # another runner, so the `pnpm dev` at the tail of the CI sequence cannot touch this dist --
+      # but `pnpm install` stubs dist in postinstall, so the build is what turns dist into the
+      # artifact. The verifies run on that same artifact, and scripts/release.js refuses any dist
+      # that still looks like a stub, whatever ran before it.
+      - name: Build
+        run: pnpm build
+
+      - name: Verify tree-shaking
+        run: pnpm verify-treeshake
+
+      - name: Verify types
+        run: pnpm verify-types
+
+      # Derives the dist-tag from the versions, refuses a branch/tag mismatch and stub dists, skips
+      # packages npm already has at this version (so a re-run resumes a partial publish), and
+      # refuses outright if npm has all of them.
+      - name: Publish to npm
+        id: publish
+        run: node scripts/release.js --branch "$GITHUB_REF_NAME" ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          NODE_AUTH_TOKEN: ''
+
+  github-release:
+    name: Tag and GitHub prerelease
+    needs: release
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the release
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Use Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      # Re-runnable: an existing release (from an earlier attempt) is left alone.
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          TAG="v$VERSION"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to do."
+            exit 0
+          fi
+          node scripts/release-notes.js "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

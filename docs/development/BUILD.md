@@ -142,6 +142,31 @@ To add a specialized bundle (e.g., a new rendering backend):
 
 ---
 
+## Releasing
+
+Prereleases are published by CI, not from a laptop. The long-lived branches `alpha`, `beta` and `rc` are the triggers: a push to one runs the `test` → `release` → `github-release` jobs in `.github/workflows/canary.yml`, which also publishes the `v10` canaries.
+
+1. **`test`** calls `test.yml`, the same workflow PRs run (React matrix, headless WebGPU, docs checks), on the pushed commit. Nothing publishes unless it passes.
+2. **`release`** installs, runs `pnpm build`, `pnpm verify-treeshake` and `pnpm verify-types` on that build, then `node scripts/release.js --branch <branch>`, which publishes every package with npm trusted publishing (OIDC, no token) and provenance. The script refuses to publish when:
+   - the dist-tag derived from the versions is not the branch name (`10.0.0-alpha.7` pushed to `beta`),
+   - any package's `dist` is a jiti stub rather than a build (`pnpm install`, `pnpm dev`, `pnpm stub` and the tail of `pnpm run ci` all leave stubs), or
+   - npm already has every package at its version (nothing was bumped). Packages already on npm are skipped, so re-running after a partial publish finishes it.
+3. **`github-release`** tags the commit `v<fiber version>` and creates a GitHub prerelease whose body is that version's section of the prerelease changelog (`CHANGELOG-ALPHA.md`; any root `CHANGELOG*.md` is searched, the one named after the channel first). With no section it links to the changelogs and warns; edit the release afterwards.
+
+To cut a prerelease: on `v10`, bump the versions (fiber, tsl and test-renderer to `10.0.0-beta.N`, eslint-plugin to `1.0.0-beta.N`) and rename `## Unreleased` in the changelog to `## 10.0.0-beta.N`, merge, check with `pnpm build && node scripts/release.js --dry-run --branch beta` (it also warns when the changelog section is missing), then fast-forward the release branch and push it:
+
+```bash
+git fetch origin && git push origin origin/v10:refs/heads/beta   # creates the branch the first time
+```
+
+Only push a release branch to release: every push publishes, and a push without a version bump fails. Runs on one branch queue rather than overlap, and a run already publishing is never cancelled; a push that lands while one run is queued replaces the queued one. `Run workflow` on the Actions tab (pick the branch) builds and verifies with **dry run** checked, its default, and publishes with it unchecked; this applies to a manual canary from `v10` too. A failed run is safe to re-run: skip-if-published makes the publish resume, and an existing GitHub release is left alone.
+
+**One-time setup.** npm trusted publishing trusts a workflow by its filename, and each package's trusted publisher (npmjs.com → package → Settings) already names `canary.yml` for the canaries. The prerelease jobs live in that same file so that no new npm configuration is needed. Moving them to a file of their own would need that file added as a trusted publisher on `@react-three/fiber`, `@react-three/tsl`, `@react-three/test-renderer` and `@react-three/eslint-plugin` before the first run. If a trusted publisher entry names a GitHub environment, the jobs must run in that environment; the canary job does not use one, so leave that field empty. The canaries' provenance confirms the existing entries: every `@react-three/*` canary is published by GitHub Actions from `.github/workflows/canary.yml`.
+
+On GitHub, create the branches (the push above does it) and protect them with a ruleset that limits who can push, since a push is a publish. The `github-release` job creates the `v<version>` tag with the workflow token, so no tag ruleset may block GitHub Actions from creating `v*` tags.
+
+`pnpm release` (`pnpm build && node scripts/release.js`) remains the manual escape hatch, with `pnpm release:dry` to check the plan, the stub guard and the registry without publishing. A stable release (`latest`) still needs `--allow-latest` and is not automated.
+
 ## Publishing `@react-three/tsl` for the first time
 
 `@react-three/tsl` is in `scripts/release.js` and `.github/workflows/canary.yml`. The canary publishes with npm trusted publishing (OIDC, no token), which can only be configured for a package that already exists on npm, so the very first version is published by hand, as a canary, **before** the change that adds tsl to the canary workflow is merged. Otherwise the first canary run after that merge fails at tsl, after fiber and test-renderer have already published.

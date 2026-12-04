@@ -146,7 +146,7 @@ Prefer clean, minimal code patterns:
 ## Commits & Releases
 
 - **Conventional commits**: `feat:`, `fix:`, `chore:`, `docs:`
-- **Release**: `pnpm release` (build + publish all packages under the dist-tag their version implies, `alpha` for `10.0.0-alpha.N`; `scripts/release.js`); `pnpm release:dry` to check first
+- **Release**: prereleases are published by CI on a push to the `alpha`, `beta` or `rc` branch, under the dist-tag the versions imply (see `docs/development/BUILD.md` → Releasing). `pnpm release` is the manual escape hatch; `pnpm release:dry` checks the plan first
 - **Changelogs**: `CHANGELOG-ALPHA.md` at the root has the full v10 alpha notes; each package has a short `CHANGELOG.md` that links to it. New entries go under `## Unreleased` in `CHANGELOG-ALPHA.md`, plus the package changelog when the change is user-facing.
 - **Breaking changes** also go on the docs page `docs/migration/breaking-changes.mdx` and, when they need steps, in `docs/migration/v10.mdx`.
 
