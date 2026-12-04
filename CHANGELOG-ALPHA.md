@@ -26,8 +26,10 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 - `onFramed` and `onVisible` work on a group, a light or any other object without geometry of its
   own, as the visibility docs promise. three's `Frustum.intersectsObject` throws for those, and it
   threw inside the per-frame visibility job, so no object on that root got visibility events at
-  all. Such an object is now tested as a point at its world position. Children are not part of
-  the test, as for a mesh; assign the object a `boundingSphere` to have it tested by an extent.
+  all. Such an object is now in view while the bounds of what it contains are, or while its
+  position is when it contains no geometry. The bounds are measured once and cached, then
+  measured again when a child or geometry is added, removed or replaced below it; a child that
+  moves on its own is not seen, so assign the object a `boundingSphere` covering the motion.
 - `<Environment frames={n}>` with children films `n` frames. It filmed `n - 1` for any `n` above 1
   (so `frames={2}` filmed once), and the count lived in a render-scoped variable, so any re-render
   of the component started a finished environment filming again. The count now restarts only when

@@ -33,6 +33,7 @@ import {
 } from './utils'
 import { assertNodeMaterialSupported, warnGLSLMaterialUnsupported } from './utils/nodeMaterial'
 import { removeInteractivity, swapInteractivity } from './events'
+import { invalidateVisibilityBounds } from './visibility'
 
 //* Type Imports ==============================
 import type { RootStore, Instance, HostConfig } from '#types'
@@ -202,6 +203,9 @@ function handleContainerEffects(parent: Instance, child: Instance, beforeChild?:
     }
   }
 
+  // What the parent contains changed: tracked groups above it measure their bounds again
+  invalidateVisibilityBounds(parent.object)
+
   // Link subtree
   for (const childInstance of child.children) handleContainerEffects(child, childInstance)
 
@@ -294,6 +298,7 @@ function removeChild(
     parent.object.remove(child.object)
     removeInteractivity(findInitialRoot(child), child.object)
   }
+  invalidateVisibilityBounds(parent.object)
 
   // Allow objects to bail out of unmount disposal with dispose={null}
   const shouldDispose = child.props.dispose !== null && dispose !== false
@@ -465,6 +470,8 @@ function swapReconstructedInstances(): void {
           instance.object.add(child.object)
         }
       }
+
+      invalidateVisibilityBounds(parent.object)
 
       // Tree was updated, request a frame
       invalidateInstance(instance)

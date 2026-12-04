@@ -18,7 +18,9 @@ Add any of these handlers to a mesh (or any `Object3D`). They are debounced inte
 
 ### onFramed — frustum culling
 
-Fires when the object enters or exits the camera frustum. The check uses the object's bounding sphere via `THREE.Frustum.intersectsObject()`. A group, light or other object without geometry of its own is tested as a point at its world position; its children are not part of the test, just as a mesh's children are not. To have a group tested by its extent, assign it a `boundingSphere` in its local space, which three uses in place of a geometry's.
+Fires when the object enters or exits the camera frustum. The check uses the object's bounding sphere via `THREE.Frustum.intersectsObject()`. A group, light or other object without geometry of its own is tested by the bounds of what it contains, or as a point at its world position when it contains no geometry.
+
+Those bounds are measured once and cached, so a tracked group costs the same per frame as a mesh. Moving, rotating or scaling the group itself is always accounted for. R3F measures again when a child or geometry is added, removed or replaced anywhere below the group. It does not see a child being moved or scaled, or a geometry being edited in place: if that can carry content outside the measured bounds, assign the group a `boundingSphere` in its local space that covers the motion, which is used as is and never re-measured.
 
 ```tsx
 function FrustumAwareObject() {

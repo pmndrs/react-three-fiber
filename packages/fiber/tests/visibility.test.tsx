@@ -804,22 +804,92 @@ describe.each([
       expect(error).not.toHaveBeenCalled()
     })
 
-    it('children do not decide whether a group is in view', async () => {
+    it('a group is in view while what it contains is, wherever its own origin is', async () => {
       const { render } = await setup()
       const onFramed = vi.fn()
       const group = React.createRef<THREE.Group>()
       await render(
-        <group ref={group} onFramed={onFramed}>
-          <Box position={[0, 0, 0]} />
+        // The origin is far out of view; the content sits back at the world origin
+        <group ref={group} position={[0, 0, 1000]} onFramed={onFramed}>
+          <Box position={[0, 0, -1000]} />
         </group>,
       )
       await advanceFrames(3)
 
-      // The child leaves the view; the group's own position has not moved.
-      group.current!.children[0].position.set(0, 0, 1000)
+      // Moving the group moves its cached bounds with it: no re-measure needed
+      group.current!.position.set(0, 0, 2000)
+      await advanceFrames(3)
+      group.current!.position.set(0, 0, 1000)
+      await advanceFrames(3)
+
+      expect(onFramed.mock.calls).toEqual([[true], [false], [true]])
+    })
+
+    it('counts a child that carries its own bounding sphere, such as an InstancedMesh', async () => {
+      const { render } = await setup()
+      const onFramed = vi.fn()
+      await render(
+        <group position={[0, 0, 1000]} onFramed={onFramed}>
+          <instancedMesh args={[undefined, undefined, 1]} position={[0, 0, -1000]}>
+            <boxGeometry />
+            <meshBasicMaterial />
+          </instancedMesh>
+        </group>,
+      )
       await advanceFrames(3)
 
       expect(onFramed.mock.calls).toEqual([[true]])
+    })
+
+    it('measures the contents once, not every frame', async () => {
+      const { render } = await setup()
+      const group = React.createRef<THREE.Group>()
+      await render(
+        <group ref={group} onFramed={() => {}}>
+          <Box />
+        </group>,
+      )
+      const traverse = vi.spyOn(group.current!, 'traverse')
+      await advanceFrames(10)
+
+      expect(traverse).toHaveBeenCalledTimes(1)
+    })
+
+    it('measures again when a child is added or removed below it', async () => {
+      const { render } = await setup()
+      const onFramed = vi.fn()
+      const tree = (child: boolean) => (
+        <group position={[0, 0, 1000]} onFramed={onFramed}>
+          {/* Nested, so the change is not to the tracked group's own children */}
+          <group>{child && <Box position={[0, 0, -1000]} />}</group>
+        </group>
+      )
+      await render(tree(false))
+      await advanceFrames(3)
+      await render(tree(true))
+      await advanceFrames(3)
+      await render(tree(false))
+      await advanceFrames(3)
+
+      expect(onFramed.mock.calls).toEqual([[false], [true], [false]])
+    })
+
+    it('measures again when a geometry is attached below it', async () => {
+      const { render } = await setup()
+      const onFramed = vi.fn()
+      const tree = (size: number) => (
+        <group position={[0, 0, 1000]} onFramed={onFramed}>
+          <mesh>
+            <sphereGeometry key={size} args={[size]} />
+          </mesh>
+        </group>
+      )
+      await render(tree(1))
+      await advanceFrames(3)
+      await render(tree(1000))
+      await advanceFrames(3)
+
+      expect(onFramed.mock.calls).toEqual([[false], [true]])
     })
 
     it('a group with a boundingSphere of its own is tested by that sphere', async () => {
