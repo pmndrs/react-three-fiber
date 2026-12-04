@@ -14,6 +14,7 @@
   and silence visibility events for the whole root.
 - `<Environment frames={n}>` films `n` frames, not `n - 1`, and a re-render does not restart it.
 - `<Environment ground map={texture}>` no longer loads the default cube faces as well.
+- `<Canvas>` mounts the scene as soon as an async renderer (WebGPU, or an async `gl` / `renderer` factory) is ready, instead of up to 300ms later (#4063).
 
 ## 10.0.0-alpha.6
 

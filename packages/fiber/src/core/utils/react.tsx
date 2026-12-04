@@ -103,27 +103,23 @@ export const ErrorBoundary = /* @__PURE__ */ (() =>
 
 const noop = () => {}
 
-function Gate({ promise, onSettled }: { promise: PromiseLike<unknown>; onSettled: () => void }): null {
-  React.use(promise)
-  useIsomorphicLayoutEffect(onSettled, [onSettled])
-  return null
-}
-
-/** Waits for a promise in a null subtree, re-rendering the caller once it settles either way. */
-export function useGate(): [gate: React.ReactNode, waitFor: (promise: PromiseLike<unknown>) => void] {
-  const [promise, setPromise] = React.useState<PromiseLike<unknown> | null>(null)
-  const onSettled = React.useCallback(() => setPromise(null), [])
+/**
+ * Re-renders the caller once a promise settles either way. Waits outside Suspense on purpose: a
+ * boundary that commits its fallback holds its retry for react-dom's reveal throttle (300ms), and
+ * that would delay an async renderer's scene by as much (#4063).
+ */
+export function useGate(): (promise: PromiseLike<unknown>) => void {
+  const [, settled] = React.useReducer((count: number) => count + 1, 0)
+  const pending = React.useRef(false)
   // Keep the first promise, or a repeated call would loop
-  const waitFor = React.useCallback(
-    (next: PromiseLike<unknown>) => setPromise((current) => current ?? Promise.resolve(next).then(noop, noop)),
-    [],
-  )
-
-  const gate = promise ? (
-    <React.Suspense fallback={null}>
-      <Gate promise={promise} onSettled={onSettled} />
-    </React.Suspense>
-  ) : null
-
-  return [gate, waitFor]
+  return React.useCallback((next: PromiseLike<unknown>) => {
+    if (pending.current) return
+    pending.current = true
+    Promise.resolve(next)
+      .then(noop, noop)
+      .then(() => {
+        pending.current = false
+        settled()
+      })
+  }, [])
 }

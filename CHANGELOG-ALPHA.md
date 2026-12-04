@@ -37,6 +37,7 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 - `<Environment ground map={texture}>` projects the texture without loading anything else. It also
   loaded `files`, which default to six cube faces (`/px.png` ...) the app never asked for, and
   threw wherever those were not served.
+- `<Canvas>` mounts the scene as soon as an async renderer is ready (every WebGPU canvas, and any async `gl` / `renderer` factory) instead of up to 300ms later: it no longer waits in a `<Suspense>` boundary, whose fallback react-dom throttles ([#4063](https://github.com/pmndrs/react-three-fiber/issues/4063)).
 
 ## 10.0.0-alpha.6
 
