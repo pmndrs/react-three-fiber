@@ -35,6 +35,27 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 - Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
 - `onDoubleClick` fires in Chrome: a `dblclick` has no `pointerId`, so it reads the pointer that last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press ([#4053](https://github.com/pmndrs/react-three-fiber/issues/4053)).
 - Loading both the default and `/legacy` entry types no longer fails with `TS2320` under `skipLibCheck: false`: bare `<pMREMGenerator />` is no longer an ambient JSX element, while `ThreeElements['pMREMGenerator']` is unchanged ([#4032](https://github.com/pmndrs/react-three-fiber/issues/4032)).
+- `onOccluded` or `onVisible` added to an object that was already tracked (by `onFramed`, say) now
+  fires on WebGPU when another object had already switched occlusion on. The handler update set
+  `occlusionTest` only when it was the one enabling the system, and three never queries an object
+  without it, so the new handler never heard of occlusion.
+- An object mounted out of view reports `onFramed(false)` / `onVisible(false)` from its first check.
+  The check runs before render, where three refreshes world matrices, so a new object was tested at
+  the origin and reported `true`, then `false` a frame later.
+- `onFramed` and `onVisible` work on a group, a light or any other object without geometry of its
+  own, as the visibility docs promise. three's `Frustum.intersectsObject` throws for those, and it
+  threw inside the per-frame visibility job, so no object on that root got visibility events at
+  all. Such an object is now in view while the bounds of what it contains are, or while its
+  position is when it contains no geometry. The bounds are measured once and cached, then
+  measured again when a child or geometry is added, removed or replaced below it; a child that
+  moves on its own is not seen, so assign the object a `boundingSphere` covering the motion.
+- `<Environment frames={n}>` with children films `n` frames. It filmed `n - 1` for any `n` above 1
+  (so `frames={2}` filmed once), and the count lived in a render-scoped variable, so any re-render
+  of the component started a finished environment filming again. The count now restarts only when
+  what the environment films or how it is applied changes.
+- `<Environment ground map={texture}>` projects the texture without loading anything else. It also
+  loaded `files`, which default to six cube faces (`/px.png` ...) the app never asked for, and
+  threw wherever those were not served.
 - `<Canvas>` mounts the scene as soon as an async renderer is ready (every WebGPU canvas, and any async `gl` / `renderer` factory) instead of up to 300ms later: it no longer waits in a `<Suspense>` boundary, whose fallback react-dom throttles ([#4063](https://github.com/pmndrs/react-three-fiber/issues/4063)).
 
 ### Examples
