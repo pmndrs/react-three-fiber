@@ -10,8 +10,7 @@
  * `WebGPURenderer`. `RootState` stays the base state (the renderer union), which packages augment and
  * libraries that also run on `/legacy` type against.
  *
- * `WebGLRenderer` is only on `@react-three/fiber/legacy`. `@react-three/fiber/webgpu` is deprecated:
- * it is this entry with the renderer support imported statically.
+ * `WebGLRenderer` is only on `@react-three/fiber/legacy`.
  *
  * Usage:
  *   import { Canvas, useFrame } from '@react-three/fiber'
@@ -20,7 +19,7 @@
 import { createRoot as createRootImpl } from './core/root'
 import { Canvas as CanvasImpl } from './web/Canvas'
 import type * as ReactThreeFiber from '../types/entries/default'
-import type { ReconcilerRoot, RendererProvider, ThreeElementsOf } from '#types'
+import type { ReconcilerRoot, RendererProvider, ThreeElementsOf, IntrinsicThreeElements } from '#types'
 import { asWebGPUCanvas } from './webgpu/narrowed'
 export type { ReactThreeFiber }
 export type * from '../types/three'
@@ -87,6 +86,6 @@ export interface ThreeElements extends ThreeElementsOf<ThreeExports> {}
 // react/jsx-runtime and react/jsx-dev-runtime inherit React's IntrinsicElements
 declare module 'react' {
   namespace JSX {
-    interface IntrinsicElements extends ThreeElements {}
+    interface IntrinsicElements extends IntrinsicThreeElements<ThreeElements> {}
   }
 }

@@ -3,9 +3,8 @@ import * as React from 'react'
 import { act } from 'react'
 import { render } from '@testing-library/react'
 import * as THREE from 'three'
-import { Canvas as DefaultCanvas, createPortal, useFrame, type RootState } from '../src'
+import { Canvas as DefaultCanvas, createPortal, useFrame, type RootState, type WebGPURootState } from '../src'
 import { Canvas as LegacyCanvas } from '../src/legacy'
-import { Canvas as WebGPUCanvas, type RootState as WebGPURootState } from '../src/webgpu'
 
 const Activity = (
   React as unknown as {
@@ -17,7 +16,6 @@ const describeActivity = Activity ? describe : describe.skip
 describeActivity.each([
   ['default', DefaultCanvas],
   ['legacy', LegacyCanvas],
-  ['webgpu', WebGPUCanvas],
 ] as const)('Activity on the %s entry', (_, Canvas) => {
   it('disconnects effects and frame jobs, then restores the same scene and renderer', async () => {
     let state!: RootState | WebGPURootState

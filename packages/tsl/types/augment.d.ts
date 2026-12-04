@@ -34,15 +34,9 @@ export interface TSLRootState {
 }
 
 // Every fiber entry shares one core, and so one RootState: augmenting it through the root entry
-// reaches /legacy, /webgpu and /extension as well.
+// reaches /legacy and /extension as well.
 declare module '@react-three/fiber' {
   interface RootState extends TSLRootState {}
-}
-
-// /webgpu exports WebGPURootState as RootState. Augmenting the base state it extends reaches both,
-// and also the stores (useStore(), get(), primaryStore) typed with the base.
-declare module '@react-three/fiber/webgpu' {
-  interface BaseRootState extends TSLRootState {}
 }
 
 declare module '@react-three/fiber/extension' {

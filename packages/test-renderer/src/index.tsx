@@ -5,7 +5,7 @@
  *   import { Canvas } from '@react-three/fiber'
  *
  * `@react-three/fiber` renders with WebGPURenderer, so this entry mocks WebGPU and creates
- * WebGPU-mode canvases, like '@react-three/test-renderer/webgpu'.
+ * WebGPU-mode canvases.
  * For WebGL-only testing (`@react-three/fiber/legacy`), use '@react-three/test-renderer/legacy'.
  *
  * Usage:
@@ -15,7 +15,7 @@
 import { act } from 'react'
 import { _roots as mockRoots, createRoot, reconciler } from '@react-three/fiber'
 
-import { mockWebGPU } from './WebGPUContext'
+import { mockWebGPU, unmockWebGPU } from './WebGPUContext'
 import { createTestRenderer } from './createRenderer'
 import { waitFor, type WaitOptions } from './helpers/waitFor'
 
@@ -38,6 +38,9 @@ const renderer = createTestRenderer({
 export const { create } = renderer
 export { act, waitFor }
 export type { WaitOptions }
+
+// Mock utilities (for advanced use cases)
+export { mockWebGPU, unmockWebGPU }
 
 export * as ReactThreeTest from './types'
 export default { create, act, waitFor }

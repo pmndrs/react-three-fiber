@@ -1,9 +1,8 @@
 import { createStore } from 'zustand/vanilla'
 import { Texture } from 'three'
 
-// Imported through the public webgpu entry on purpose: the helpers live in src/core/utils/textures.ts
-// but are only exposed from /webgpu, and this pins that export.
-import { createTextureOperations } from '../src/webgpu'
+// Not exported from any public entry; the useTextures registry is the public API.
+import { createTextureOperations } from '../src/core/utils/textures'
 import type { RootState } from '#types'
 
 function setup() {

@@ -13,7 +13,7 @@ import { render } from '@testing-library/react'
 import * as THREE from 'three/webgpu'
 import { float, uniform } from 'three/tsl'
 
-import type { RootStore } from '@react-three/fiber/webgpu'
+import type { RootStore } from '@react-three/fiber'
 import { useLocalNodes, useNodes, useUniforms, type CreatorState } from '../src'
 import { createStore, context } from './store'
 

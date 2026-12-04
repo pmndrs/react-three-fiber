@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-// Ported from master #3925, #3943, #3945, #3946; v10 adds the default camera to the scene.
+// Ported from master #3925, #3943, #3945, #3946, #4047; v10 adds the default camera to the scene.
 import React, { act } from 'react'
 import { render } from '@testing-library/react'
 import * as THREE from 'three'
@@ -501,6 +501,39 @@ describe('master Canvas lifecycle regressions', () => {
     expect(state.get().events.connected).toBe(ref.current)
   })
 
+  it('keeps an event target connected by someone else when it re-renders', async () => {
+    const target = document.createElement('div')
+    let state!: RootState
+    const App = ({ name }: { name: string }) => (
+      <Canvas onCreated={(created) => (state = created)}>
+        <group name={name} />
+      </Canvas>
+    )
+
+    const renderer = await act(async () => render(<App name="a" />))
+    await act(async () => state.get().events.connect?.(target))
+    await act(async () => renderer.rerender(<App name="b" />))
+
+    expect(state.get().events.connected).toBe(target)
+  })
+
+  it('reconnects when the eventSource prop changes', async () => {
+    const first = document.createElement('div')
+    const second = document.createElement('div')
+    let state!: RootState
+    const App = ({ source }: { source: HTMLElement }) => (
+      <Canvas eventSource={source} onCreated={(created) => (state = created)}>
+        <group />
+      </Canvas>
+    )
+
+    const renderer = await act(async () => render(<App source={first} />))
+    expect(state.get().events.connected).toBe(first)
+
+    await act(async () => renderer.rerender(<App source={second} />))
+    expect(state.get().events.connected).toBe(second)
+  })
+
   describe('with an async renderer', () => {
     it('mounts once the renderer resolves', async () => {
       let ready!: () => void
@@ -523,6 +556,42 @@ describe('master Canvas lifecycle regressions', () => {
       await act(async () => ready())
       expect(state.scene.children).toHaveLength(2)
       expect(state.get().events.connected).toBeInstanceOf(HTMLDivElement)
+    })
+
+    // react-dom holds a Suspense retry until 300ms after that boundary showed its fallback, and act()
+    // skips that hold, so the renderer resolves outside act here
+    it('mounts the scene without waiting out the Suspense reveal throttle (#4063)', async () => {
+      const resolvers: (() => void)[] = []
+      const onCreated = vi.fn()
+      const createRenderer = vi.fn(async (props) => {
+        await new Promise<void>((resolve) => resolvers.push(resolve))
+        return new THREE.WebGLRenderer(props)
+      })
+      const renderer = await act(async () =>
+        render(
+          <React.StrictMode>
+            <Canvas gl={createRenderer} onCreated={onCreated}>
+              <group />
+            </Canvas>
+            <Canvas gl={createRenderer} onCreated={onCreated}>
+              <group />
+            </Canvas>
+          </React.StrictMode>,
+        ),
+      )
+      expect(createRenderer).toHaveBeenCalledTimes(2)
+
+      const actEnvironment = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT
+      ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false
+      try {
+        resolvers.forEach((resolve) => resolve())
+        await vi.waitFor(() => expect(onCreated).toHaveBeenCalledTimes(2), { timeout: 150, interval: 5 })
+      } finally {
+        ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = actEnvironment
+      }
+      for (const [state] of onCreated.mock.calls) expect(state.scene.children).toHaveLength(2)
+
+      await act(async () => renderer.unmount())
     })
 
     testActivity('retains a renderer that resolves while hidden and mounts the scene when shown', async () => {

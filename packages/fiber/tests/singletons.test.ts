@@ -4,7 +4,7 @@
  * These tests verify that critical singletons (context, scheduler, catalogue)
  * are shared across module reloads, which simulates what happens when users
  * mix imports from different R3F entry points (e.g., @react-three/fiber and
- * @react-three/fiber/webgpu).
+ * @react-three/fiber/legacy).
  *
  * The `vi.resetModules()` call clears the module cache, forcing fresh imports.
  * This simulates the scenario where two separate bundles each load their own
@@ -42,7 +42,7 @@ describe('Cross-bundle singleton sharing', () => {
       const storeA = await import('../src/core/store')
       const contextA = storeA.context
 
-      // Second "bundle" load (simulates @react-three/fiber/webgpu importing same module)
+      // Second "bundle" load (simulates @react-three/fiber/legacy importing same module)
       vi.resetModules()
       const storeB = await import('../src/core/store')
       const contextB = storeB.context

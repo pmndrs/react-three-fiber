@@ -18,12 +18,12 @@ tester.run('no-removed-imports', rule, {
     {
       code: `import { Canvas } from "@react-three/fiber/webgpu"`,
       output: `import { Canvas } from "@react-three/fiber"`,
-      errors: [{ messageId: 'webgpuDeprecated' }],
+      errors: [{ messageId: 'webgpuRemoved' }],
     },
     {
       code: `import ReactThreeTestRenderer from '@react-three/test-renderer/webgpu'`,
       output: `import ReactThreeTestRenderer from '@react-three/test-renderer'`,
-      errors: [{ messageId: 'webgpuDeprecated' }],
+      errors: [{ messageId: 'webgpuRemoved' }],
     },
     {
       // Every name moves: the path is rewritten
@@ -56,7 +56,7 @@ tester.run('no-removed-imports', rule, {
     {
       code: `export { Canvas } from '@react-three/fiber/webgpu'`,
       output: `export { Canvas } from '@react-three/fiber'`,
-      errors: [{ messageId: 'webgpuDeprecated' }],
+      errors: [{ messageId: 'webgpuRemoved' }],
     },
   ],
 })

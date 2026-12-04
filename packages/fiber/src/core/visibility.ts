@@ -3,7 +3,7 @@
 // Includes WebGPU occlusion query support via Node-based observer
 // Author: DennisSmolek
 
-import type { Frustum, Material, Mesh, Object3D } from 'three'
+import type { Frustum, Material, Matrix4, Mesh, Object3D, Sphere, Vector3 } from 'three'
 import type { Node } from 'three/webgpu'
 import { updateFrustum } from './utils'
 import { getThree } from './three'
@@ -247,6 +247,7 @@ export function unregisterVisibility(store: RootStore, object: Object3D): void {
   const { internal } = store.getState()
   internal.visibilityRegistry.delete(object.uuid)
   internal.occlusionCache.delete(object)
+  forgetBounds(object)
 }
 
 /**
@@ -278,10 +279,12 @@ export function updateVisibilityHandlers(
 
   entry.handlers = handlers
 
-  // Occlusion may have been switched on by this update (e.g. onVisible added alongside onFramed)
-  if ((handlers.onOccluded || handlers.onVisible) && !internal.occlusionEnabled) {
+  // This update may have added the first occlusion handler (e.g. onVisible alongside onFramed). The
+  // object needs `occlusionTest` whether or not another object already enabled the system: three
+  // only queries objects that have it.
+  if (handlers.onOccluded || handlers.onVisible) {
     ;(object as any).occlusionTest = true
-    enableOcclusion(store)
+    if (!internal.occlusionEnabled) enableOcclusion(store)
   }
 
   return true
@@ -315,11 +318,11 @@ export function checkVisibility(state: RootState): void {
     let inFrustum: boolean | null = null
     const computeFrustum = () => {
       if (inFrustum === null) {
-        // Ensure object has updated bounding sphere for accurate check
-        if ((object as Mesh).geometry?.boundingSphere === null) {
-          ;(object as Mesh).geometry?.computeBoundingSphere()
-        }
-        inFrustum = tempFrustum!.intersectsObject(object)
+        // This runs before render, which is where three refreshes world matrices. Without this a
+        // newly mounted object is tested at the origin (an identity matrixWorld), so one placed out
+        // of view reported onFramed(true) and then onFramed(false) a frame later.
+        object.updateWorldMatrix(true, false)
+        inFrustum = intersectsFrustum(tempFrustum!, object)
       }
       return inFrustum
     }
@@ -379,6 +382,105 @@ export function checkVisibility(state: RootState): void {
 }
 
 //* Utility Functions ==============================
+
+let tempPoint: Vector3 | undefined
+let tempSphere: Sphere | undefined
+let tempMatrix: Matrix4 | undefined
+let tempInverse: Matrix4 | undefined
+
+// Bounds of what a tracked object without geometry contains, in that object's local space.
+// `null` means it contains no geometry, so it is tested as a point. Computed on the first check
+// and kept until the structure below the object changes (see invalidateVisibilityBounds).
+const contentBounds = new WeakMap<Object3D, Sphere | null>()
+// How many objects have an entry, so structure changes cost nothing while there are none.
+let contentBoundsCount = 0
+
+function forgetBounds(object: Object3D): void {
+  if (contentBounds.delete(object)) contentBoundsCount--
+}
+
+/**
+ * Drop the cached content bounds of `object` and of everything above it, so they are measured
+ * again on the next visibility check. The reconciler calls this when it adds, removes or swaps a
+ * child or an attached geometry; anything else that changes what a tracked group contains (moving
+ * or scaling a child, editing a geometry) is not seen, and the app sets `boundingSphere` instead.
+ */
+export function invalidateVisibilityBounds(object: unknown): void {
+  if (contentBoundsCount === 0) return
+  let current = object as Object3D | null | undefined
+  while (current && typeof current === 'object') {
+    forgetBounds(current)
+    current = current.parent
+  }
+}
+
+/** The bounding sphere of everything below `object`, in its local space; null when there is none. */
+function measureContentBounds(object: Object3D): Sphere | null {
+  const three = getThree()
+  tempSphere ??= new three.Sphere()
+  tempMatrix ??= new three.Matrix4()
+  tempInverse ??= new three.Matrix4()
+
+  // Descendants have not been through a render yet on the first check
+  object.updateWorldMatrix(false, true)
+  const inverse = tempInverse.copy(object.matrixWorld).invert()
+  const bounds = new three.Sphere()
+  const part = tempSphere
+  const toLocal = tempMatrix
+
+  object.traverse((child) => {
+    if (child === object) return
+    // Same source three's frustum test reads: the object's own sphere, else its geometry's
+    const own = child as Object3D & { boundingSphere?: Sphere | null; computeBoundingSphere?: () => void }
+    let source: Sphere | null | undefined
+    if (own.boundingSphere !== undefined) {
+      if (own.boundingSphere === null) own.computeBoundingSphere?.()
+      source = own.boundingSphere
+    } else {
+      const geometry = (child as Mesh).geometry
+      if (geometry) {
+        if (geometry.boundingSphere === null) geometry.computeBoundingSphere()
+        source = geometry.boundingSphere
+      }
+    }
+    if (!source || source.isEmpty()) return
+    bounds.union(part.copy(source).applyMatrix4(toLocal.multiplyMatrices(inverse, child.matrixWorld)))
+  })
+
+  return bounds.isEmpty() ? null : bounds
+}
+
+/**
+ * Whether an object is at least partly inside the frustum. `object.matrixWorld` must be current.
+ *
+ * Frustum.intersectsObject reads a bounding sphere: the object's own (InstancedMesh, BatchedMesh,
+ * SkinnedMesh, or one the app assigned) or its geometry's, and throws when there is neither. A
+ * group, light or bare Object3D has neither, so it is tested by the bounds of what it contains,
+ * or as a point at its world position when it contains no geometry.
+ *
+ * Those bounds are measured once and cached in the object's local space: each frame only moves the
+ * cached sphere by the object's world matrix, the cost of a mesh. Walking the subtree every frame
+ * for every tracked object would not be.
+ */
+function intersectsFrustum(frustum: Frustum, object: Object3D): boolean {
+  if ((object as Mesh).geometry || (object as { boundingSphere?: unknown }).boundingSphere !== undefined) {
+    return frustum.intersectsObject(object)
+  }
+
+  let bounds = contentBounds.get(object)
+  if (bounds === undefined) {
+    bounds = measureContentBounds(object)
+    contentBounds.set(object, bounds)
+    contentBoundsCount++
+  }
+
+  if (bounds) {
+    tempSphere ??= new (getThree().Sphere)()
+    return frustum.intersectsSphere(tempSphere.copy(bounds).applyMatrix4(object.matrixWorld))
+  }
+  tempPoint ??= new (getThree().Vector3)()
+  return frustum.containsPoint(tempPoint.setFromMatrixPosition(object.matrixWorld))
+}
 
 /**
  * Check if an object has any visibility handlers registered.

@@ -16,7 +16,7 @@ import { render } from '@testing-library/react'
 import * as THREE from 'three/webgpu'
 import { float, instancedArray } from 'three/tsl'
 
-import type { RootStore } from '@react-three/fiber/webgpu'
+import type { RootStore } from '@react-three/fiber'
 import { useBuffers, useGPUStorage, useNodes, useUniform, useUniforms } from '../src'
 import { createStore, context } from './store'
 

@@ -1,5 +1,5 @@
 /**
- * @react-three/tsl hooks against real roots from the @react-three/fiber/webgpu entry.
+ * @react-three/tsl hooks against real roots from the @react-three/fiber entry.
  * (Moved from fiber's tests/webgpu/index.test.tsx; the entry's own checks stay there.)
  */
 /**
@@ -16,10 +16,10 @@ import { act } from 'react'
 import * as THREE from 'three/webgpu'
 import { uniform, color, vec3, float, mix } from 'three/tsl'
 import { createCanvas } from '../../test-renderer/src/createTestCanvas'
-import { ReconcilerRoot, createRoot as createRootImpl, useThree, useTextures } from '@react-three/fiber/webgpu'
+import { ReconcilerRoot, createRoot as createRootImpl, useThree, useTextures } from '@react-three/fiber'
 import { useUniform, useUniforms, useNodes, useLocalNodes } from '../src'
 
-// Note: WebGPU entry auto-extends THREE with node materials
+// Note: a WebGPU root resolves node materials from three/webgpu
 // No need to call extend() manually
 
 //* Test Setup ==============================
@@ -884,7 +884,7 @@ describe('useLocalNodes', () => {
 //* Material Integration (Smoke Tests) ==============================
 
 describe('Material Integration', () => {
-  // WebGPU entry auto-extends THREE with node materials
+  // A WebGPU root resolves node materials from three/webgpu
   // These tests verify nodes work with meshBasicNodeMaterial
   // NOTE: frameloop='never' prevents actual rendering (WebGL can't render NodeMaterials)
 

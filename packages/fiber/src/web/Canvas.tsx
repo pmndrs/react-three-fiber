@@ -132,8 +132,10 @@ function CanvasImpl({
   if (error) throw error
 
   const root = React.useRef<ReconcilerRoot<HTMLCanvasElement>>(null!)
-  const [gate, waitFor] = useGate()
+  const waitFor = useGate()
   const rootState = React.useRef<RootState | null>(null)
+  // The target this Canvas itself connected. Others (drei ScrollControls) may connect their own
+  const connectedTarget = React.useRef<Element | null>(null)
   const eventTarget = () => (eventSource ? (isRef(eventSource) ? eventSource.current : eventSource) : divRef.current)
   const pointerMissed = React.useCallback(
     (...args: Parameters<NonNullable<typeof onPointerMissed>>) => handlePointerMissed.current?.(...args),
@@ -196,7 +198,8 @@ function CanvasImpl({
           onCreated: (state) => {
             rootState.current = state
             // Connect to event source
-            state.events.connect?.(eventTarget() ?? divRef.current)
+            connectedTarget.current = eventTarget() ?? divRef.current
+            state.events.connect?.(connectedTarget.current)
             // Set up compute function
             if (eventPrefix) {
               state.setEvents({
@@ -252,7 +255,10 @@ function CanvasImpl({
   React.useEffect(() => {
     const state = rootState.current?.get()
     const target = eventTarget()
-    if (state && target && state.events.connected !== target) state.events.connect?.(target)
+    if (state && target && connectedTarget.current !== target) {
+      connectedTarget.current = target
+      state.events.connect?.(target)
+    }
   })
 
   // Insertion effects survive Activity hiding and StrictMode effect replay: their cleanup runs only
@@ -393,14 +399,13 @@ function CanvasImpl({
           </canvas>
         </div>
       )}
-      {gate}
     </div>
   )
 }
 
 /**
  * A DOM canvas which accepts threejs elements as children. Each public entry exports this bound to
- * its renderer provider; app code renders `<Canvas>` from `@react-three/fiber` (or `/legacy`, `/webgpu`).
+ * its renderer provider; app code renders `<Canvas>` from `@react-three/fiber` (or `/legacy`).
  * @see https://docs.pmnd.rs/react-three-fiber/api/canvas
  */
 export function Canvas(props: CanvasProps & CanvasProviderProps) {

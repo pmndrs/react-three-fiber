@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "files": ["./tsl-consumer.tsx"],
+  "files": ["./tsl-consumer.tsx", "./tsl-typed-consumer.ts"],
   "compilerOptions": {
     "jsx": "react-jsx"
   }

@@ -6,7 +6,8 @@ import type {
   ThreeExports,
   WebGPURootState,
 } from '../../packages/fiber/dist/index'
-import { getThree, useFrame, useRenderTarget, useThree } from '../../packages/fiber/dist/index'
+import { Canvas, getThree, useFrame, useRenderTarget, useThree } from '../../packages/fiber/dist/index'
+import { createElement } from 'react'
 import type { WebGLRenderer, WebGLRenderTarget } from 'three'
 import type { WebGPURenderer, RenderTarget } from 'three/webgpu'
 
@@ -47,6 +48,9 @@ const three = getThree()
 const vector = new three.Vector3()
 // @ts-expect-error WebGLRenderer is not part of three's shared core
 three.WebGLRenderer
+
+// The Canvas hands onCreated WebGPU-narrowed state: no instanceof narrow needed
+createElement(Canvas, { onCreated: (state) => void state.renderer.compute })
 
 // useRenderTarget hands back the WebGPU renderer's target
 const fbo: RenderTarget = useRenderTarget()

@@ -1,12 +1,9 @@
 /**
  * @fileoverview WebGPU renderer support
  *
- * The one module in fiber that imports `three/webgpu` and `three/tsl`. It is reached in two ways:
- * - statically, by `@react-three/fiber/webgpu`
- * - as a dynamic import, by `@react-three/fiber`, when a root asks for WebGPU (`renderer` prop)
- *
- * So an app on the root entry that renders a plain `<Canvas>` never downloads this module, nor
- * three's WebGPU renderer and node system with it.
+ * The one module in fiber that imports `three/webgpu` and `three/tsl`. `@react-three/fiber` reaches
+ * it as a dynamic import when the first root asks for WebGPU, so nothing of three's WebGPU renderer
+ * and node system is downloaded before a Canvas mounts, and an app on `/legacy` never downloads it.
  */
 
 import * as THREE from 'three/webgpu'

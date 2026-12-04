@@ -4,8 +4,8 @@
  *   import { useUniforms, useNodes } from '@react-three/tsl'
  *
  * Builds on @react-three/fiber through the three-free `@react-three/fiber/extension` entry, so it
- * works under a <Canvas> from `@react-three/fiber` (with the `renderer` prop) or
- * `@react-three/fiber/webgpu` without pulling a second copy of fiber's core into the app.
+ * works under a <Canvas> from `@react-three/fiber` without pulling a second copy of fiber's core
+ * into the app.
  *
  * Resources live on the primary canvas's RootState, so they read the same everywhere:
  *

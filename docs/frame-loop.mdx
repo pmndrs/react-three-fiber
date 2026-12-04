@@ -17,7 +17,7 @@ useFrame((state, delta) => {
 
 A single global singleton `Scheduler` drives one `requestAnimationFrame` loop for the **entire application**. Every `<Canvas>` (root) registers with this shared loop, so multiple canvases stay frame-synced instead of each spinning their own RAF. Each frame the scheduler walks its registered roots and executes their jobs in order.
 
-The scheduler instance is a cross-bundle singleton (shared via `Symbol.for`), so mixing imports from `@react-three/fiber` and `@react-three/fiber/webgpu` still resolves to the same scheduler. The same key means it also survives hot module reloads — the loop keeps running while you edit rather than stopping dead on every save.
+The scheduler instance is a cross-bundle singleton (shared via `Symbol.for`), so mixing imports from `@react-three/fiber`, `/legacy` and `/extension` still resolves to the same scheduler. The same key means it also survives hot module reloads — the loop keeps running while you edit rather than stopping dead on every save.
 
 Each frame produces a state object passed to your callback:
 

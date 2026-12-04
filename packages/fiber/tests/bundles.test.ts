@@ -39,6 +39,23 @@ describe('Entry Point: Default (@react-three/fiber)', () => {
     const fiber = await import('@react-three/fiber')
     expect(typeof fiber.useRenderTarget).toBe('function')
   })
+
+  it('no longer exports the TSL resource hooks (they live in @react-three/tsl)', async () => {
+    const fiber: Record<string, unknown> = await import('@react-three/fiber')
+    expect(fiber.useUniforms).toBeUndefined()
+    expect(fiber.useUniform).toBeUndefined()
+    expect(fiber.useRenderPipeline).toBeUndefined()
+  })
+})
+
+//* Published Entries ==============================
+
+describe('Published entries', () => {
+  // `/webgpu` was removed before the first beta: `@react-three/fiber` renders with WebGPU
+  it('are the root, /legacy and /extension', async () => {
+    const pkg = (await import('../package.json')).default as { exports: Record<string, unknown> }
+    expect(Object.keys(pkg.exports)).toEqual(['.', './legacy', './extension', './package.json'])
+  })
 })
 
 //* Legacy Entry Point Tests ==============================
@@ -71,65 +88,5 @@ describe('Entry Point: Legacy (@react-three/fiber/legacy)', () => {
   it('should export useRenderTarget hook', async () => {
     const legacy = await import('@react-three/fiber/legacy')
     expect(typeof legacy.useRenderTarget).toBe('function')
-  })
-})
-
-//* WebGPU Entry Point Tests ==============================
-
-describe('Entry Point: WebGPU (@react-three/fiber/webgpu)', () => {
-  let webgpu: any
-  let importError: Error | null = null
-
-  beforeAll(async () => {
-    try {
-      webgpu = await import('@react-three/fiber/webgpu')
-    } catch (err) {
-      importError = err as Error
-      console.error('WebGPU import error:', err)
-    }
-  })
-
-  it('should import without errors', () => {
-    if (importError) {
-      console.error('Import failed with:', importError.message)
-      console.error('Stack:', importError.stack)
-    }
-    expect(importError).toBeNull()
-  })
-
-  // NOTE: In Jest, babel resolves #three to the default (three/index.ts)
-  // So both flags are true. In the BUILT bundle, webgpu/index.mjs will have:
-  // R3F_BUILD_LEGACY=false, R3F_BUILD_WEBGPU=true
-  // Verify with: yarn build && yarn verify-bundles
-
-  it('should export R3F_BUILD_LEGACY as false (no legacy in webgpu)', () => {
-    if (!webgpu) return
-    // WebGPU uses explicit path to three/webgpu.ts which has LEGACY=false
-    expect(webgpu.R3F_BUILD_LEGACY).toBe(false)
-  })
-
-  it('should export R3F_BUILD_WEBGPU as true', () => {
-    if (!webgpu) return
-    expect(webgpu.R3F_BUILD_WEBGPU).toBe(true)
-  })
-
-  it('should export core functions', () => {
-    if (!webgpu) return
-    expect(typeof webgpu.createRoot).toBe('function')
-    expect(typeof webgpu.useThree).toBe('function')
-    expect(typeof webgpu.useFrame).toBe('function')
-    expect(typeof webgpu.extend).toBe('function')
-  })
-
-  it('no longer exports the TSL resource hooks (they live in @react-three/tsl)', () => {
-    if (!webgpu) return
-    expect(webgpu.useUniforms).toBeUndefined()
-    expect(webgpu.useUniform).toBeUndefined()
-    expect(webgpu.useRenderPipeline).toBeUndefined()
-  })
-
-  it('should export useRenderTarget hook', () => {
-    if (!webgpu) return
-    expect(typeof webgpu.useRenderTarget).toBe('function')
   })
 })

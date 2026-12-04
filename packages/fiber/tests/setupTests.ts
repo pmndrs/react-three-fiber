@@ -6,7 +6,7 @@
  * - WebGL context mocks (needed for <Canvas> tests)
  * - import.meta mock (for HMR code in scheduler.ts)
  *
- * NOTE: THREE auto-extend is handled by entry points (index, legacy, webgpu)
+ * NOTE: no entry auto-extends THREE; JSX names resolve against the root's renderer support
  * NOTE: PointerEvent polyfill is in events.test.tsx (only test that needs it)
  */
 import { WebGL2RenderingContext } from '../../test-renderer/src/WebGL2RenderingContext'

@@ -11,7 +11,7 @@ import {
   useGPUStorage,
   configureTSL,
 } from '@react-three/tsl'
-import { useFrame, useStore, useThree } from '../../packages/fiber/dist/webgpu/index'
+import { useFrame, useStore, useThree } from '../../packages/fiber/dist/index'
 import { Fn, cross, float, instanceIndex, instancedArray, mix, sin, texture, time, vec3, vec4 } from 'three/tsl'
 
 export const globalUniforms = { uTime: 0, uColor: new Color('hotpink') }

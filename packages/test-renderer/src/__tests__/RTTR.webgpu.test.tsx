@@ -1,8 +1,9 @@
 /**
  * @fileoverview WebGPU Test Renderer Tests
  *
- * Tests for the WebGPU entry point of @react-three/test-renderer.
- * Verifies that WebGPU mocking works and hooks are properly re-exported.
+ * WebGPU rendering through the default entry of @react-three/test-renderer, which mocks WebGPU
+ * (it replaces the removed `/webgpu` entry). Verifies that WebGPU mocking works and what the entry
+ * exports.
  */
 
 import * as React from 'react'
@@ -16,16 +17,16 @@ import ReactThreeTestRenderer, {
   // Mock utilities
   mockWebGPU,
   unmockWebGPU,
-} from '../webgpu'
-import * as webgpuEntry from '../webgpu'
+} from '../index'
+import * as defaultEntry from '../index'
 
-import { useThree } from '@react-three/fiber/webgpu'
+import { useThree } from '@react-three/fiber'
 // The TSL hooks live in their own package; test-renderer no longer re-exports them.
 import { useUniform, useUniforms, useNodes, useLocalNodes } from '@react-three/tsl'
 
 //* Test Setup ==============================
 
-describe('ReactThreeTestRenderer WebGPU Entry', () => {
+describe('ReactThreeTestRenderer WebGPU (default entry)', () => {
   //* Export Verification ==============================
 
   describe('exports', () => {
@@ -48,7 +49,7 @@ describe('ReactThreeTestRenderer WebGPU Entry', () => {
     })
 
     it('no longer re-exports the TSL hooks (they live in @react-three/tsl)', () => {
-      const entry = webgpuEntry as Record<string, unknown>
+      const entry = defaultEntry as Record<string, unknown>
       for (const name of ['useUniform', 'useUniforms', 'useNodes', 'useLocalNodes']) {
         expect(entry[name]).toBeUndefined()
       }

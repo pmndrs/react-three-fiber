@@ -6,8 +6,8 @@ import { gitHubUrl } from '../lib/url'
 /** Import paths that moved, and where to. */
 const MOVED_PATHS: Record<string, { to: string; messageId: string }> = {
   '@react-three/fiber/native': { to: '@react-three/native', messageId: 'nativeMoved' },
-  '@react-three/fiber/webgpu': { to: '@react-three/fiber', messageId: 'webgpuDeprecated' },
-  '@react-three/test-renderer/webgpu': { to: '@react-three/test-renderer', messageId: 'webgpuDeprecated' },
+  '@react-three/fiber/webgpu': { to: '@react-three/fiber', messageId: 'webgpuRemoved' },
+  '@react-three/test-renderer/webgpu': { to: '@react-three/test-renderer', messageId: 'webgpuRemoved' },
 }
 
 /** TSL hooks that moved from `@react-three/fiber/webgpu` to `@react-three/tsl`. */
@@ -47,8 +47,7 @@ const rule: Rule.RuleModule = {
     fixable: 'code',
     messages: {
       nativeMoved: "`{{from}}` moved to its own package: import from '{{to}}'.",
-      webgpuDeprecated:
-        "`{{from}}` is deprecated and is removed in the first v10 beta: import from '{{to}}', which renders with WebGPU.",
+      webgpuRemoved: "`{{from}}` was removed in v10: import from '{{to}}', which renders with WebGPU.",
       tslMoved: "`{{name}}` moved to '@react-three/tsl' in v10.",
       removed: '`{{name}}` was removed in v10: {{hint}}.',
     },
@@ -56,7 +55,7 @@ const rule: Rule.RuleModule = {
       url: gitHubUrl('no-removed-imports'),
       recommended: false,
       migration: true,
-      description: 'Replace imports that v10 moved, deprecated or removed.',
+      description: 'Replace imports that v10 moved or removed.',
     } as Rule.RuleMetaData['docs'],
     schema: [],
   },
