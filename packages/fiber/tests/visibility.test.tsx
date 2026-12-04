@@ -783,45 +783,63 @@ describe.each([
     // three's Frustum.intersectsObject reads a geometry's bounding sphere and throws without one.
     // That threw inside the per-frame visibility job, which then reported nothing for any object.
 
-    it('a group is in view while any of its contents are', async () => {
+    it('a group, light or empty object is tested as a point at its position', async () => {
       const { render } = await setup()
-      const onFramed = vi.fn()
+      const onLight = vi.fn()
+      const onGroup = vi.fn()
       const group = React.createRef<THREE.Group>()
       const error = vi.spyOn(console, 'error')
       await render(
+        <>
+          <pointLight position={[0, 0, 0]} onFramed={onLight} />
+          <group ref={group} position={[0, 0, 0]} onFramed={onGroup} />
+        </>,
+      )
+      await advanceFrames(3)
+      move(group.current!, 1000)
+      await advanceFrames(3)
+
+      expect(onLight.mock.calls).toEqual([[true]])
+      expect(onGroup.mock.calls).toEqual([[true], [false]])
+      expect(error).not.toHaveBeenCalled()
+    })
+
+    it('children do not decide whether a group is in view', async () => {
+      const { render } = await setup()
+      const onFramed = vi.fn()
+      const group = React.createRef<THREE.Group>()
+      await render(
         <group ref={group} onFramed={onFramed}>
-          {/* Its own origin stays in view throughout: only the contents decide */}
           <Box position={[0, 0, 0]} />
         </group>,
       )
       await advanceFrames(3)
 
+      // The child leaves the view; the group's own position has not moved.
       group.current!.children[0].position.set(0, 0, 1000)
       await advanceFrames(3)
-      group.current!.children[0].position.set(0, 0, 0)
+
+      expect(onFramed.mock.calls).toEqual([[true]])
+    })
+
+    it('a group with a boundingSphere of its own is tested by that sphere', async () => {
+      const { render } = await setup()
+      const onFramed = vi.fn()
+      const group = React.createRef<THREE.Group>()
+      await render(<group ref={group} onFramed={onFramed} />)
+      await advanceFrames(3)
+
+      // Out of view as a point...
+      move(group.current!, 1000)
+      await advanceFrames(3)
+      // ...but in view once it carries an extent that reaches back to the origin.
+      ;(group.current as THREE.Group & { boundingSphere: THREE.Sphere }).boundingSphere = new THREE.Sphere(
+        new THREE.Vector3(),
+        1000,
+      )
       await advanceFrames(3)
 
       expect(onFramed.mock.calls).toEqual([[true], [false], [true]])
-      expect(error).not.toHaveBeenCalled()
-    })
-
-    it('an object with no geometry anywhere below it is tested by its position', async () => {
-      const { render } = await setup()
-      const onLight = vi.fn()
-      const onEmpty = vi.fn()
-      const empty = React.createRef<THREE.Group>()
-      await render(
-        <>
-          <pointLight position={[0, 0, 0]} onFramed={onLight} />
-          <group ref={empty} position={[0, 0, 0]} onFramed={onEmpty} />
-        </>,
-      )
-      await advanceFrames(3)
-      move(empty.current!, 1000)
-      await advanceFrames(3)
-
-      expect(onLight.mock.calls).toEqual([[true]])
-      expect(onEmpty.mock.calls).toEqual([[true], [false]])
     })
 
     it('does not stop other objects from being reported', async () => {

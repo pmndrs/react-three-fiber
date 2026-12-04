@@ -3,7 +3,7 @@
 // Includes WebGPU occlusion query support via Node-based observer
 // Author: DennisSmolek
 
-import type { Box3, Frustum, Material, Mesh, Object3D, Vector3 } from 'three'
+import type { Frustum, Material, Mesh, Object3D, Vector3 } from 'three'
 import type { Node } from 'three/webgpu'
 import { updateFrustum } from './utils'
 import { getThree } from './three'
@@ -382,30 +382,25 @@ export function checkVisibility(state: RootState): void {
 
 //* Utility Functions ==============================
 
-let tempBox: Box3 | undefined
 let tempPoint: Vector3 | undefined
 
 /**
- * Whether an object is at least partly inside the frustum. `object.matrixWorld` must be current.
+ * Whether an object is inside the frustum. `object.matrixWorld` must be current.
  *
- * Frustum.intersectsObject reads the bounding sphere of the object's own geometry (or of an
- * InstancedMesh, BatchedMesh or SkinnedMesh), and throws for anything without one. A group, light
- * or bare Object3D carries none, so it is tested by the bounds of what it contains, or by its
- * position when it contains no geometry at all.
+ * Frustum.intersectsObject reads a bounding sphere: the object's own (InstancedMesh, BatchedMesh,
+ * SkinnedMesh, or one the app assigned) or its geometry's, and throws when there is neither. A
+ * group, light or bare Object3D has neither, so it is tested as a point at its world position.
+ *
+ * Children are never part of the test, for a group as for a mesh: walking a subtree every frame
+ * for every tracked object costs too much to do implicitly. An app that wants a group tested by
+ * its extent assigns it a `boundingSphere` in local space, which three then uses.
  */
 function intersectsFrustum(frustum: Frustum, object: Object3D): boolean {
-  const geometry = (object as Mesh).geometry
-  if (geometry || (object as { boundingSphere?: unknown }).boundingSphere !== undefined) {
+  if ((object as Mesh).geometry || (object as { boundingSphere?: unknown }).boundingSphere !== undefined) {
     return frustum.intersectsObject(object)
   }
-
-  const three = getThree()
-  tempBox ??= new three.Box3()
-  tempPoint ??= new three.Vector3()
-  tempBox.setFromObject(object)
-  return tempBox.isEmpty()
-    ? frustum.containsPoint(tempPoint.setFromMatrixPosition(object.matrixWorld))
-    : frustum.intersectsBox(tempBox)
+  tempPoint ??= new (getThree().Vector3)()
+  return frustum.containsPoint(tempPoint.setFromMatrixPosition(object.matrixWorld))
 }
 
 /**
