@@ -6,6 +6,25 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 ## Unreleased
 
+### Breaking Changes
+
+- `@react-three/fiber/webgpu` and `@react-three/test-renderer/webgpu` are removed, as announced when
+  they were deprecated in alpha.6. Importing either now fails to resolve. Import from
+  `@react-three/fiber` and `@react-three/test-renderer`, which render with WebGPU; the eslint
+  plugin's `no-removed-imports` rule rewrites the imports with `--fix`. The names only `/webgpu`
+  exported change with it: its `RootState` (the WebGPU-narrowed state) is `WebGPURootState` on the
+  root entry, where `RootState` is the base state that `/webgpu` called `BaseRootState` (likewise
+  `InternalState` / `WebGPUInternalState` and `R3FRenderer` / `WebGPUR3FRenderer`);
+  `WebGPUCanvasProps` is `CanvasProps`; the deprecated `TextureEntry` / `TextureNode` aliases are
+  gone (the registry stores `Texture`), and `createTextureOperations` is no longer exported (use
+  `useTextures()`). `@react-three/test-renderer/webgpu`'s `useTextures` re-export is gone: import it
+  from `@react-three/fiber`. See [Renderer Selection](./docs/migration/v10.mdx#renderer-selection).
+
+### Features
+
+- `@react-three/test-renderer` exports `mockWebGPU` and `unmockWebGPU` from its default entry (they
+  were only on the removed `/webgpu` entry).
+
 ### Bug Fixes
 
 - `Canvas` keeps an event target that someone else connected (drei's `ScrollControls`) when it re-renders, and reconnects only when its own target changes ([#4047](https://github.com/pmndrs/react-three-fiber/pull/4047)).
@@ -17,6 +36,22 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 - `onDoubleClick` fires in Chrome: a `dblclick` has no `pointerId`, so it reads the pointer that last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press ([#4053](https://github.com/pmndrs/react-three-fiber/issues/4053)).
 - Loading both the default and `/legacy` entry types no longer fails with `TS2320` under `skipLibCheck: false`: bare `<pMREMGenerator />` is no longer an ambient JSX element, while `ThreeElements['pMREMGenerator']` is unchanged ([#4032](https://github.com/pmndrs/react-three-fiber/issues/4032)).
 - `<Canvas>` mounts the scene as soon as an async renderer is ready (every WebGPU canvas, and any async `gl` / `renderer` factory) instead of up to 300ms later: it no longer waits in a `<Suspense>` boundary, whose fallback react-dom throttles ([#4063](https://github.com/pmndrs/react-three-fiber/issues/4063)).
+
+### Examples
+
+- The repo's ESLint config runs the plugin's `recommended` and `migration` rules over `example/src`.
+  `legacy/SVGRenderer` keeps `<color attach="background">`, since three's `SVGRenderer` reads a
+  plain color, and `WebGPUMotionBlur` keeps loading its model in an effect for its HMR cache; both
+  say so in an `eslint-disable` comment. The WebGPU demos no longer describe the removed `/webgpu`
+  entry.
+
+### eslint-plugin
+
+- `no-removed-imports` reports `@react-three/fiber/webgpu` and `@react-three/test-renderer/webgpu`
+  as removed (message id `webgpuRemoved`, was `webgpuDeprecated`). The rules still recognize a
+  `Canvas` imported from `/webgpu`, so code that has not migrated yet is checked as before.
+
+---
 
 ## 10.0.0-alpha.6
 

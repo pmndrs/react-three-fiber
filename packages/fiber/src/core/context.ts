@@ -6,7 +6,7 @@ import type { RootStore } from '../../types/store'
 
 //* Cross-Bundle Singleton ==============================
 // Use Symbol.for() to ensure context is shared across bundle boundaries
-// This prevents issues when mixing imports from @react-three/fiber and @react-three/fiber/webgpu
+// This prevents issues when mixing imports from @react-three/fiber, /legacy and /extension
 //
 // Lives in its own module (no #three imports) so the three-free @react-three/fiber/extension entry
 // can ship it without pulling in a copy of core. store.ts re-exports it.

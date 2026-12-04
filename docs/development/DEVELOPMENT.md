@@ -6,7 +6,7 @@ This is the hub for all technical documentation. It covers day-to-day workflow, 
 
 v10 introduces significant architectural changes:
 
-- **WebGPU by default** — `<Canvas>` on `@react-three/fiber` renders with WebGPURenderer; `/legacy` keeps WebGLRenderer, `/webgpu` loads WebGPU statically
+- **WebGPU by default** — `<Canvas>` on `@react-three/fiber` renders with WebGPURenderer; `/legacy` keeps WebGLRenderer
 - **Native Split** — React Native support moves to the separate `@react-three/native` package ([pmndrs/native](https://github.com/pmndrs/native), not yet on npm)
 - **New Build System** — Unbuild, one build with a shared core; renderer supports loaded on demand
 - **Modern Tooling** — pnpm workspaces and Vitest for testing
@@ -40,9 +40,10 @@ The general loop:
 ```text
 packages/fiber/
 ├── src/
-│   ├── index.tsx           # Default entry (WebGL + WebGPU)
+│   ├── index.tsx           # Default entry (WebGPU, loaded on demand)
 │   ├── legacy.tsx          # Legacy entry (WebGL only)
-│   ├── webgpu/             # WebGPU-specific entry/logic
+│   ├── extension.tsx       # Extension entry (for packages that build on fiber)
+│   ├── webgpu/             # WebGPU-specific code (the root entry's narrowed types)
 │   ├── core/               # Core reconciler and hooks (shared)
 │   └── support/            # webgl.ts / webgpu.ts: the only modules that import three
 ├── types/                  # Internal TypeScript definitions
@@ -66,8 +67,8 @@ packages/fiber/
 //\* WebGPU-Specific -------------------------------------
 
 1. Add code to `src/webgpu/`
-2. Export from `src/webgpu/index.tsx`
-3. Only exported from `@react-three/fiber/webgpu`
+2. Export from `src/index.tsx`, the root entry, which renders with WebGPU
+3. Not exported from `@react-three/fiber/legacy`
 
 //\* New THREE.js Imports --------------------------------
 

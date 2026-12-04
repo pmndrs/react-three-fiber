@@ -6,10 +6,9 @@ import { fileURLToPath } from 'url'
 /**
  * Unbuild configuration for @react-three/fiber
  *
- * One rollup run, four entries, one shared core:
- * - `dist/index.mjs`          @react-three/fiber           either renderer, loaded on demand
+ * One rollup run, three entries, one shared core:
+ * - `dist/index.mjs`          @react-three/fiber           WebGPU support loaded on demand
  * - `dist/legacy.mjs`         @react-three/fiber/legacy    WebGL support imported statically
- * - `dist/webgpu/index.mjs`   @react-three/fiber/webgpu    WebGPU support imported statically
  * - `dist/extension.mjs`      @react-three/fiber/extension the three-free surface for libraries
  * - `dist/shared/*`           the core (reconciler, store, events, hooks) and the two renderer
  *                             supports, each emitted once and imported by whichever entry needs it
@@ -27,12 +26,7 @@ import { fileURLToPath } from 'url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
 export default defineBuildConfig({
-  entries: [
-    'src/index.tsx',
-    'src/legacy.tsx',
-    { input: 'src/webgpu/index.tsx', name: 'webgpu/index' },
-    'src/extension.tsx',
-  ],
+  entries: ['src/index.tsx', 'src/legacy.tsx', 'src/extension.tsx'],
   outDir: 'dist',
   clean: true,
   declaration: true, // Generate .d.ts files for consumers

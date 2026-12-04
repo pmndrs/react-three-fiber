@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+- `@react-three/fiber/webgpu` is removed (deprecated in alpha.6). Import from `@react-three/fiber`,
+  which renders with WebGPU and types its hooks for it. Its `RootState` is `WebGPURootState` on the
+  root entry; `createTextureOperations` and the `TextureEntry` / `TextureNode` aliases are no longer
+  exported. Full detail is in [`CHANGELOG-ALPHA.md`](../../CHANGELOG-ALPHA.md#unreleased).
+
 ### Bug Fixes
 
 - `useLoader` names the URL when a loader's `loadAsync` rejects, keeping the original error as `cause` and rethrowing an `AbortError` as is (#4064).

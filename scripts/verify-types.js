@@ -35,12 +35,6 @@ const expectedPatterns = {
     threeExports: /typeof import\(['"]three['"]\)(?!\s*&)/,
     forbiddenPatterns: [/typeof THREE\b(?!\$)/, /three\/webgpu/],
   },
-  'webgpu/index.d.ts': {
-    name: 'WebGPU',
-    // Should reference only three/webgpu
-    threeExports: /typeof import\(['"]three\/webgpu['"]\)/,
-    forbiddenPatterns: [/typeof THREE\b(?!\$)/],
-  },
 }
 
 /**
@@ -227,14 +221,13 @@ function runPublicConsumerTest() {
   console.log('─'.repeat(60))
 
   const projects = [
-    ['Default', 'scripts/type-tests/tsconfig.default.json'],
+    ['Default', 'scripts/type-tests/tsconfig.json'],
     ['Legacy', 'scripts/type-tests/tsconfig.legacy.json'],
     ['Mixed (default + legacy)', 'scripts/type-tests/tsconfig.mixed.json'],
-    ['WebGPU', 'scripts/type-tests/tsconfig.json'],
     ['Extension', 'scripts/type-tests/tsconfig.extension.json'],
     ['Register (webgpu)', 'scripts/type-tests/tsconfig.register.webgpu.json'],
     ['Register (webgl)', 'scripts/type-tests/tsconfig.register.webgl.json'],
-    ['TSL (webgpu)', 'scripts/type-tests/tsconfig.tsl.json'],
+    ['TSL', 'scripts/type-tests/tsconfig.tsl.json'],
     ['TSL (default)', 'scripts/type-tests/tsconfig.tsl.default.json'],
     ['TSL (legacy)', 'scripts/type-tests/tsconfig.tsl.legacy.json'],
     ['TSL loose reads (unregistered)', 'scripts/type-tests/tsconfig.tsl.loose.json'],
@@ -271,7 +264,7 @@ function main() {
 
   for (const [filename, config] of Object.entries(expectedPatterns)) {
     console.log(
-      `\n📦 ${config.name} entry (@react-three/fiber${filename === 'index.d.ts' ? '' : '/' + filename.replace('/index.d.ts', '').replace('.d.ts', '')})`,
+      `\n📦 ${config.name} entry (@react-three/fiber${filename === 'index.d.ts' ? '' : '/' + filename.replace('.d.ts', '')})`,
     )
     console.log('─'.repeat(60))
     console.log(`   📄 File: ${filename}`)

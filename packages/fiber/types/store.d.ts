@@ -224,7 +224,7 @@ export interface RootState {
   /**
    * The renderer instance. Both renderers unless the app registered one
    * (`declare module '@react-three/fiber' { interface Register { renderer: 'webgpu' } }`), or the
-   * entry decides it (`/webgpu`, `/legacy`).
+   * entry decides it (`/legacy`; the root entry's hooks are typed for WebGPU).
    */
   renderer: R3FRenderer
   /** Inspector of the webGPU Renderer. Init in the canvas */

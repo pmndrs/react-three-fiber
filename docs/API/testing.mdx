@@ -114,7 +114,7 @@ test('click event makes box bigger', async () => {
 | `@react-three/fiber` (WebGPU)         | `@react-three/test-renderer`        |
 | `@react-three/fiber/legacy` (WebGL)   | `@react-three/test-renderer/legacy` |
 
-The default entry mocks the GPU, and every root it creates renders with `WebGPURenderer`, so node materials such as `<meshStandardNodeMaterial />` work as JSX without `extend()`. `@react-three/test-renderer/webgpu` does the same and is deprecated; it is removed in the first beta.
+The default entry mocks the GPU, and every root it creates renders with `WebGPURenderer`, so node materials such as `<meshStandardNodeMaterial />` work as JSX without `extend()`. It replaces `@react-three/test-renderer/webgpu`, which is removed.
 
 The TSL hooks come from `@react-three/tsl` in tests, as in your app:
 

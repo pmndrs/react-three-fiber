@@ -10,7 +10,7 @@ bag: `renderer={{ ... }}` on `@react-three/fiber`, `gl={{ ... }}` on `@react-thr
 | `renderer={{ scheduler }}`                              | throws                                  | `<Canvas scheduler>`             |
 | `<Canvas renderer>` (the boolean)                       | the default                             | 🔧 removed                       |
 
-Only a `Canvas` imported from `@react-three/fiber` (or `/legacy`, `/webgpu`) is checked.
+Only a `Canvas` imported from `@react-three/fiber` (or `/legacy`, or the removed `/webgpu`) is checked.
 
 Part of the [`migration`](../../README.md#migration) config.
 

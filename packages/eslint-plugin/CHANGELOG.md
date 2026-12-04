@@ -1,5 +1,13 @@
 # @react-three/eslint-plugin
 
+## Unreleased
+
+### Patch Changes
+
+- `no-removed-imports` reports `@react-three/fiber/webgpu` and `@react-three/test-renderer/webgpu`
+  as removed rather than deprecated; the message id is now `webgpuRemoved` (was
+  `webgpuDeprecated`).
+
 ## 1.0.0-alpha.6
 
 ### Major Changes

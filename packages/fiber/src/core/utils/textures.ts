@@ -1,8 +1,7 @@
 import type { StoreApi } from 'zustand'
 import type { RootState } from '#types'
 
-// NOTE: intentionally NOT re-exported from ./index — the default and legacy entries don't expose
-// these. The webgpu entry re-exports createTextureOperations from src/webgpu/hooks/index.ts.
+// NOTE: intentionally NOT re-exported from ./index — no public entry exposes these.
 
 //* Map Utilities for Textures ==============================
 // Textures use Map<string, T> since URLs work better as Map keys

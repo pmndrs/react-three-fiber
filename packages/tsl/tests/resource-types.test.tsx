@@ -19,7 +19,7 @@ import {
   type TSLNode,
   type TSLNodeLike,
 } from '../src'
-import type { NodeProps } from '@react-three/fiber/webgpu'
+import type { NodeProps } from '@react-three/fiber'
 
 type Assert<T extends true> = T
 type MaterialNodeProps = NodeProps<MeshBasicNodeMaterial>

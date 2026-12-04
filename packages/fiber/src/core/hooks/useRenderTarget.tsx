@@ -9,8 +9,8 @@ import type { RenderTargetOptions, R3FRenderTarget } from '#types'
  *
  * Both classes live in three's shared core; which one you get follows the renderer this root
  * loaded: a `WebGLRenderTarget` on WebGL, a `RenderTarget` on WebGPU. The return type is the
- * union unless the app registered a renderer (`Register`) or the entry decides it (`/legacy`,
- * `/webgpu`).
+ * union unless the app registered a renderer (`Register`) or the entry decides it (`/legacy`, or
+ * `@react-three/fiber`, which renders with WebGPU).
  *
  * @example
  * ```tsx

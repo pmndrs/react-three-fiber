@@ -11,7 +11,7 @@ export function assertNodeMaterialSupported(state: RootState | undefined, value:
   const material = (Array.isArray(value) ? value : [value]).find((m) => m?.isNodeMaterial)
   if (!material) return
   throw new Error(
-    `R3F: ${material.type ?? 'Node material'} requires WebGPURenderer (it falls back to WebGL2 automatically). Import Canvas from @react-three/fiber or @react-three/fiber/webgpu instead of @react-three/fiber/legacy.`,
+    `R3F: ${material.type ?? 'Node material'} requires WebGPURenderer (it falls back to WebGL2 automatically). Import Canvas from @react-three/fiber instead of @react-three/fiber/legacy.`,
   )
 }
 

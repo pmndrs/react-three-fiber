@@ -5,13 +5,13 @@ combinations that throw or silently fail.
 
 On a `<Canvas>`:
 
-| Combination                                               | What happens                                   |
-| --------------------------------------------------------- | ---------------------------------------------- |
-| `gl` on a Canvas from `@react-three/fiber` (or `/webgpu`) | throws: `gl` configures `WebGLRenderer`        |
-| `renderer` on a Canvas from `/legacy`                     | throws: `renderer` configures `WebGPURenderer` |
-| `gl` and `renderer` together                              | throws                                         |
-| `primary` or `share="id"` on a Canvas from `/legacy`      | throws: renderer sharing is WebGPU-only        |
-| `primary` with `share="id"`                               | throws: a primary owns its renderer            |
+| Combination                                                           | What happens                                   |
+| --------------------------------------------------------------------- | ---------------------------------------------- |
+| `gl` on a Canvas from `@react-three/fiber` (or the removed `/webgpu`) | throws: `gl` configures `WebGLRenderer`        |
+| `renderer` on a Canvas from `/legacy`                                 | throws: `renderer` configures `WebGPURenderer` |
+| `gl` and `renderer` together                                          | throws                                         |
+| `primary` or `share="id"` on a Canvas from `/legacy`                  | throws: renderer sharing is WebGPU-only        |
+| `primary` with `share="id"`                                           | throws: a primary owns its renderer            |
 
 In a file that renders its own `<Canvas>` (so the renderer is known):
 

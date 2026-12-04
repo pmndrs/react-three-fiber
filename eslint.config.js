@@ -75,6 +75,14 @@ export default [
             '@react-three/no-new-in-loop': 'warn',
           },
         },
+        // The demos follow the plugin's own advice, migration rules included
+        {
+          files: ['example/src/**/*.{ts,tsx}'],
+          rules: {
+            ...reactThreePlugin.configs.recommended.rules,
+            ...reactThreePlugin.configs.migration.rules,
+          },
+        },
       ]
     : []),
 

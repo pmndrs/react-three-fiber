@@ -1,16 +1,16 @@
 /**
- * @fileoverview WebGPU-narrowed hook and Canvas types, shared by the entries that render with WebGPU
+ * @fileoverview WebGPU-narrowed hook and Canvas types for the root entry
  *
- * `@react-three/fiber` and `@react-three/fiber/webgpu` both render with WebGPURenderer. The core
+ * `@react-three/fiber` renders with WebGPURenderer. The core
  * hooks are declared against the base RootState, whose `renderer` is the R3FRenderer union
  * (WebGLRenderer included) so that libraries typed against it also compile for `/legacy` apps. On
- * these entries that union is already resolved, so leaving it in place forced a cast for anything
+ * this entry that union is already resolved, so leaving it in place forced a cast for anything
  * WebGPU-only:
  *
  *   const renderer = useThree((s) => s.renderer)
  *   renderer.compute(node)   // Property 'compute' does not exist on type 'R3FRenderer'
  *
- * The entries re-export the hooks below instead. Types only: the values are the core
+ * The entry re-exports the hooks below instead. Types only: the values are the core
  * implementations untouched, so there is no runtime cost and no second code path to keep in sync.
  * See https://github.com/pmndrs/react-three-fiber/issues/3851
  */
@@ -39,7 +39,7 @@ export type UseFrameWebGPU = (
 // The two signatures are structurally incompatible (the selector parameter makes them
 // contravariant), so the re-type has to go through `unknown`. It is sound: WebGPURootState is
 // the same object the base hook already returns, only with renderer/gl/internal narrowed to what
-// these entries guarantee at runtime.
+// this entry guarantees at runtime.
 export const useThree = useThreeCore as unknown as UseThreeWebGPU
 export const useFrame = useFrameCore as unknown as UseFrameWebGPU
 
@@ -50,7 +50,7 @@ export const useRenderTarget = useRenderTargetCore as {
   (width: number, height: number, options?: RenderTargetOptions): RenderTarget
 }
 
-/** Canvas props on a WebGPU entry: `onCreated` receives `WebGPURootState`. */
+/** Canvas props on the root entry: `onCreated` receives `WebGPURootState`. */
 export type WebGPUCanvasProps = Omit<CanvasPropsCore, 'onCreated'> & {
   /** Callback after the canvas has rendered (but not yet committed); `state.renderer` is a `WebGPURenderer` */
   onCreated?: (state: WebGPURootState) => void
@@ -58,7 +58,7 @@ export type WebGPUCanvasProps = Omit<CanvasPropsCore, 'onCreated'> & {
 
 /**
  * Types an entry's Canvas against {@link WebGPUCanvasProps}. `onCreated` is the one callback that
- * runs early enough to configure the renderer before its first frame, and on these entries the
+ * runs early enough to configure the renderer before its first frame, and on this entry the
  * renderer it receives is always a WebGPURenderer.
  */
 export const asWebGPUCanvas = (Canvas: (props: CanvasPropsCore) => JSX.Element) =>

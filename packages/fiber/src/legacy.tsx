@@ -59,8 +59,8 @@ export type {
 // RootState, whose `renderer` is the R3FRenderer union (WebGPURenderer included). This entry only
 // ever creates a WebGLRenderer, and it exports `LegacyRootState as RootState` -- so without these
 // re-declarations the hooks handed back a different state type than the one the entry names.
-// Same approach as src/webgpu/index.tsx: explicit exports shadow the star re-exports, types only,
-// so the values are the core implementations untouched.
+// Same approach as src/webgpu/narrowed.tsx for the root entry: explicit exports shadow the star
+// re-exports, types only, so the values are the core implementations untouched.
 import { useThree as useThreeCore, useFrame as useFrameCore } from './core'
 import { useRenderTarget as useRenderTargetCore } from './core/hooks/useRenderTarget'
 import type { FrameCallback, UseFrameNextOptions, FrameNextControls } from '@pmndrs/scheduler'

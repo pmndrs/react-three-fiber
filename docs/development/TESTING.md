@@ -55,7 +55,7 @@ pnpm vitest -t "interactivePriority"              # by test name
 > **The frame scheduler is an external dependency** (`@pmndrs/scheduler`) as of alpha.3 — its internals (phase graph, topo sort, fps rate limiter) are unit-tested **upstream**, not here. This repo tests the **integration**: that `useFrame` drives the scheduler correctly (phase ordering, render-phase takeover, fps throttling end-to-end, pause/resume). Don't re-test scheduler internals in R3F.
 
 - **React behavior** — reconciliation, hooks (`useFrame`, `useThree`, `useLoader`, …), event handling and raycasting, store updates.
-- **Export parity** — each entry point (`default` / `legacy` / `webgpu`) exports the right symbols (`tests/{default,legacy,webgpu}/index.test.tsx`).
+- **Export parity** — each entry point (`default` / `legacy`) exports the right symbols (`tests/{default,legacy}/index.test.tsx`; `tests/webgpu/` holds the root entry's WebGPU checks).
 - **WebGPU hook lifecycle via the mock** — create / update / dispose / rebuild for the TSL hooks, exercised against `WebGPUContext` (see [Mocks](#mocks-and-the-webgpu-context)).
 
 ### What Tier 1 _cannot_ cover
@@ -90,7 +90,7 @@ It is **not** a per-PR CI gate (it needs a physical GPU + display). Treat it as 
 These are the real-GPU behaviors no jsdom/mock test can reach. Each should become a scripted Playwright check against the example app. _Tier 3 notes_ say which part already runs headless on `createRoot`; the browser check still owes the `<Canvas>` half.
 
 1. **Basic WebGPU render** — `<Canvas>` inits without a manual `renderer.init()`; first frame draws; no depth mismatch. _Tier 3: `render.gpu.test.tsx`, `primary-depth.gpu.test.tsx`._
-2. **WebGPU-only entry** — `@react-three/fiber/webgpu` runs with no WebGL renderer loaded; node materials resolve from the root's namespace. _Tier 3: node materials on the root entry, `render.gpu.test.tsx`._
+2. **WebGPU root entry** — `@react-three/fiber` runs with no WebGL renderer loaded; node materials resolve from the root's namespace. _Tier 3: node materials on the root entry, `render.gpu.test.tsx`._
 3. **Multi-canvas shared renderer** — a `<Canvas primary>` + a plain secondary `<Canvas>` (auto-sharing) and one with `share="main"` share one renderer, switch targets correctly, clean up, render after the primary by default, honor `scheduler={{ after, fps }}`, **and share state via `primaryStore`**. jsdom covers the sharing rules and timing (`tests/multi-canvas-primary.test.tsx`); this checks the pixels. _Tier 3: `multi-canvas.gpu.test.tsx`, and the shared uniform in `packages/tsl/tests/gpu/uniforms.gpu.test.tsx`._
 4. **Occlusion** — `onOccluded` / `onVisible` fire only on state change; clean up on unmount.
 5. **Render pipeline** — `useRenderPipeline` makes the default render delegate to `renderPipeline.render()`.
@@ -182,7 +182,7 @@ The local full gate and the CI workflow **must run the same checks in the same w
 | Location                                        | Contents                                                                          | Naming                 |
 | :---------------------------------------------- | :-------------------------------------------------------------------------------- | :--------------------- |
 | `packages/fiber/tests/*.test.tsx`               | Core unit + integration tests (events, hooks, renderer, scheduler, visibility, …) | `<area>.test.tsx`      |
-| `packages/fiber/tests/{default,legacy,webgpu}/` | Per-entry export-parity tests                                                     | `index.test.tsx`       |
+| `packages/fiber/tests/{default,legacy,webgpu}/` | Per-entry export-parity tests (`webgpu/`: the root entry on WebGPU)               | `index.test.tsx`       |
 | `packages/fiber/tests/setupTests.ts`            | Global mocks (WebGL2, ResizeObserver, PointerEvent)                               | —                      |
 | `packages/fiber/tests/gpu/`                     | Tier-3 headless WebGPU tests, `harness.tsx` helpers, `__screenshots__/` baselines | `<area>.gpu.test.tsx`  |
 | `packages/tsl/tests/gpu/`                       | Tier-3 tests of the TSL hooks on a real device                                    | `<area>.gpu.test.tsx`  |
@@ -193,7 +193,7 @@ The local full gate and the CI workflow **must run the same checks in the same w
 ### Conventions
 
 - **One area per file.** Match the source file/feature you're testing (`events.ts` → `events.test.tsx`).
-- **Co-locate TSL hook tests** in `packages/tsl/tests/` (fiber's own WebGPU-entry tests stay in `packages/fiber/tests/webgpu/`) and drive them against `WebGPUContext`. Note in the file which assertions are mock-validated vs Tier-2-only.
+- **Co-locate TSL hook tests** in `packages/tsl/tests/` (fiber's own WebGPU tests stay in `packages/fiber/tests/webgpu/`) and drive them against `WebGPUContext`. Note in the file which assertions are mock-validated vs Tier-2-only.
 - **Keep GPU tests out of jsdom.** Tier-3 tests are `*.gpu.test.tsx` under a `tests/gpu/` folder, which only `vitest.gpu.config.ts` includes. Tier-2 browser specs use a distinct extension (`*.gpu.spec.ts`) and live outside both `include` globs.
 - **Label the irreducible.** If a behavior genuinely needs a GPU, write the Tier-3 test; if it needs a browser too, leave an `it.todo('covered by Tier 2: <check>')` rather than a hollow jsdom assertion — that keeps the gap visible.
 - **Tests run against source**, not `dist`. Bundle/type correctness is verified separately (below).
@@ -202,7 +202,7 @@ The local full gate and the CI workflow **must run the same checks in the same w
 
 - **Pure-JS / React behavior** → add a `*.test.tsx` in `packages/fiber/tests/`, run `pnpm test:watch`.
 - **A TSL hook's lifecycle** → add a test under `packages/tsl/tests/` driven by `WebGPUContext`; cover create/update/dispose/rebuild. If a path needs a real device, stop and add it to the Tier-2 checklist instead.
-- **A new export** → add/extend the parity test in `tests/{default,legacy,webgpu}/`.
+- **A new export** → add/extend the parity test in `tests/{default,legacy}/`.
 - **A real-GPU behavior** → if it runs on `createRoot` without a DOM, add a `*.gpu.test.tsx` under `packages/<pkg>/tests/gpu/` using `harness.tsx` and run `pnpm test:gpu` ([Tier 3](#tier-3--headless-webgpu-in-ci-pnpm-testgpu)). Otherwise add it to the [Tier-2 checklist](#what-tier-2-must-prove-the-checklist).
 
 ---
@@ -257,7 +257,7 @@ pnpm analyze-test                     # dry-run @react-three/test-renderer packa
 What `verify-treeshake` checks, per bundler:
 
 - **Root app** (`Canvas` from `@react-three/fiber`): the eager output carries neither renderer; the one lazy renderer chunk carries WebGPU only, and no chunk carries WebGL.
-- **`/webgpu` app**: the WebGPU renderer and never the WebGL one. **`/legacy` app**: the reverse.
+- **`/legacy` app**: the WebGL renderer and never the WebGPU one.
 - **A library importing hooks** from the root or `/extension` entry adds no renderer, next to any app, and core is bundled once.
 - **Root app with `<Environment>`**: the decoders stay lazy.
 

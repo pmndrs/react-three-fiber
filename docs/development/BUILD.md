@@ -24,11 +24,11 @@ We use **[Unbuild](https://github.com/unjs/unbuild)** for building all packages.
 
 **Configuration:** `packages/fiber/build.config.ts`
 
-### One build, four entries, one core
+### One build, three entries, one core
 
 `three` and `three/webgpu` are separate bundles that share a core: `three.module.js` is `three.core.js` plus the WebGL renderer, `three.webgpu.js` is `three.core.js` plus the WebGPU renderer and the node system. There is no import that gives you the core alone, and a bundler assigns a module to one chunk: if fiber's core statically imported either bundle, that bundle -- renderer included -- would land in every app's eager graph, whichever renderer the app used. Size-sensitive apps have (loudly) objected to exactly that.
 
-So the four entry points are built in **one rollup run** and fiber's core has **no static import from `three` or `three/webgpu`**. Everything the entries share (the reconciler, the store, events, hooks, `<Environment>`) is emitted once as `dist/shared/fiber.<hash>.mjs`, and each entry is a few kilobytes of glue that imports it.
+So the three entry points are built in **one rollup run** and fiber's core has **no static import from `three` or `three/webgpu`**. Everything the entries share (the reconciler, the store, events, hooks, `<Environment>`) is emitted once as `dist/shared/fiber.<hash>.mjs`, and each entry is a few kilobytes of glue that imports it.
 
 ### Renderer supports
 
@@ -42,9 +42,8 @@ Each renderer is described by a _support_ module, the only two modules in fiber 
 The shapes are in `types/provider.d.ts`. An entry hands `createRoot`/`Canvas` a **provider**, a loader per renderer it can construct:
 
 ```typescript
-// src/index.tsx -- both, each downloaded when a root first asks for it
+// src/index.tsx -- WebGPU, downloaded when a root first asks for it
 const provider: RendererProvider = {
-  webgl: () => import('./support/webgl').then((m) => m.webglSupport),
   webgpu: () => import('./support/webgpu').then((m) => m.webgpuSupport),
 }
 
@@ -52,7 +51,7 @@ const provider: RendererProvider = {
 const provider: RendererProvider = { webgl: () => webglSupport }
 ```
 
-`configure()` picks the renderer the entry's provider offers (WebGPU on the root entry and `/webgpu`, WebGL on `/legacy`), awaits its support, and keeps it as `state.internal.support`. That is the moment three is downloaded on the root entry: bundlers emit `dist/chunks/webgpu.mjs` as a lazy chunk. `/legacy` and `/webgpu` import their support statically, for apps that would rather not have that request; they are the same core.
+`configure()` picks the renderer the entry's provider offers (WebGPU on the root entry, WebGL on `/legacy`), awaits its support, and keeps it as `state.internal.support`. That is the moment three is downloaded on the root entry: bundlers emit `dist/chunks/webgpu.mjs` as a lazy chunk. `/legacy` imports its support statically; it is the same core.
 
 ### Core responsibilities
 
@@ -119,8 +118,6 @@ Code changes reflect immediately without rebuilding.
 packages/fiber/dist/
 ├── index.{mjs,cjs}          # Default entry: glue + lazy provider
 ├── legacy.{mjs,cjs}         # Legacy entry: glue + static WebGL support
-├── webgpu/
-│   └── index.{mjs,cjs}      # WebGPU entry: glue + static WebGPU support
 ├── extension.{mjs,cjs}      # Three-free surface for libraries
 ├── chunks/
 │   ├── webgl.{mjs,cjs}      # WebGL support: the one module importing `three`

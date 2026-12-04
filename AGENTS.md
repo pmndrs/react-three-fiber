@@ -41,16 +41,15 @@ pnpm vitest run packages/fiber/tests/hooks.test.tsx
 
 ### Entry Points
 
-One core, built once, shared by four entries. Core has **no static import from `three` or `three/webgpu`**: each renderer is described by a support module (`src/support/webgl.ts`, `src/support/webgpu.ts`) that owns its three namespace and the renderer-specific classes, and an entry hands `createRoot`/`Canvas` a provider saying how to load them.
+One core, built once, shared by three entries. Core has **no static import from `three` or `three/webgpu`**: each renderer is described by a support module (`src/support/webgl.ts`, `src/support/webgpu.ts`) that owns its three namespace and the renderer-specific classes, and an entry hands `createRoot`/`Canvas` a provider saying how to load them.
 
-| Entry     | Import Path                    | Renderer                                                                       | Flags                     |
-| --------- | ------------------------------ | ------------------------------------------------------------------------------ | ------------------------- |
-| Default   | `@react-three/fiber`           | WebGPU, support loaded lazily                                                  | LEGACY=false, WEBGPU=true |
-| Legacy    | `@react-three/fiber/legacy`    | WebGL, support imported statically                                             | LEGACY=true, WEBGPU=false |
-| WebGPU    | `@react-three/fiber/webgpu`    | WebGPU, support imported statically. **Deprecated**, removed in the first beta | LEGACY=false, WEBGPU=true |
-| Extension | `@react-three/fiber/extension` | None: hooks, context and the extension registry only                           | n/a                       |
+| Entry     | Import Path                    | Renderer                                             | Flags                     |
+| --------- | ------------------------------ | ---------------------------------------------------- | ------------------------- |
+| Default   | `@react-three/fiber`           | WebGPU, support loaded lazily                        | LEGACY=false, WEBGPU=true |
+| Legacy    | `@react-three/fiber/legacy`    | WebGL, support imported statically                   | LEGACY=true, WEBGPU=false |
+| Extension | `@react-three/fiber/extension` | None: hooks, context and the extension registry only | n/a                       |
 
-On the root entry the WebGPU support is a dynamic import, so nothing of three is downloaded before a Canvas mounts, and a library importing hooks from the root entry adds no renderer to a `/legacy` app. WebGLRenderer is only on `/legacy`: `gl` on the root entry throws. The root entry and `/webgpu` export `useThree`/`useFrame`/`useRenderTarget`/`Canvas` narrowed to WebGPU types (`src/webgpu/narrowed.tsx`, types only); `/legacy` narrows them to WebGL. `RootState` stays the base type (the renderer union) on every entry, so packages can augment it and `/extension` gives libraries types that hold for both renderers. `/legacy` and `/webgpu` skip the support request. The core still supports a provider offering both renderers (`wantsGL` in `core/renderer.ts`); no entry uses one. The extension entry is the stable surface for packages that build on fiber (`@react-three/tsl`); with one shared core it adds no second copy of anything.
+On the root entry the WebGPU support is a dynamic import, so nothing of three is downloaded before a Canvas mounts, and a library importing hooks from the root entry adds no renderer to a `/legacy` app. WebGLRenderer is only on `/legacy`: `gl` on the root entry throws. The root entry exports `useThree`/`useFrame`/`useRenderTarget`/`Canvas` narrowed to WebGPU types (`src/webgpu/narrowed.tsx`, types only); `/legacy` narrows them to WebGL. `RootState` stays the base type (the renderer union) on every entry, so packages can augment it and `/extension` gives libraries types that hold for both renderers. `/legacy` skips the support request. The core still supports a provider offering both renderers (`wantsGL` in `core/renderer.ts`); no entry uses one. The extension entry is the stable surface for packages that build on fiber (`@react-three/tsl`); with one shared core it adds no second copy of anything.
 
 How core reaches three at runtime:
 
@@ -75,7 +74,7 @@ packages/
 │   └── tests/              # Vitest tests
 ├── tsl/                    # @react-three/tsl - TSL resource hooks (built on fiber/extension)
 ├── eslint-plugin/          # @react-three/eslint-plugin
-└── test-renderer/          # @react-three/test-renderer (its /webgpu entry is deprecated too)
+└── test-renderer/          # @react-three/test-renderer (default and /legacy entries)
 ```
 
 ### Key Source Files
@@ -90,7 +89,7 @@ packages/
 
 **For all entry points**: Add to `src/core/`, export from `src/core/index.tsx`
 
-**For WebGPU only**: Add to `src/webgpu/`, export from `src/webgpu/index.tsx`. A renderer-specific class core needs goes on the support object (`types/provider.d.ts`, `src/support/*.ts`) and is read from `state.internal.support`.
+**For WebGPU only**: Add to `src/webgpu/`, export from `src/index.tsx` (the root entry; `/legacy` does not export it). A renderer-specific class core needs goes on the support object (`types/provider.d.ts`, `src/support/*.ts`) and is read from `state.internal.support`.
 
 **TSL resource hooks** (`useUniforms`, `useNodes`, `useRenderPipeline`, ...) live in `packages/tsl`. That package imports fiber only from `@react-three/fiber/extension` (never another entry or fiber's source) and three only from `three/webgpu` / `three/tsl`.
 
@@ -147,7 +146,7 @@ Prefer clean, minimal code patterns:
 ## Commits & Releases
 
 - **Conventional commits**: `feat:`, `fix:`, `chore:`, `docs:`
-- **Release**: `pnpm release` (build + publish all packages under the `alpha` dist-tag); `pnpm release:dry` to check first
+- **Release**: `pnpm release` (build + publish all packages under the dist-tag their version implies, `alpha` for `10.0.0-alpha.N`; `scripts/release.js`); `pnpm release:dry` to check first
 - **Changelogs**: `CHANGELOG-ALPHA.md` at the root has the full v10 alpha notes; each package has a short `CHANGELOG.md` that links to it. New entries go under `## Unreleased` in `CHANGELOG-ALPHA.md`, plus the package changelog when the change is user-facing.
 - **Breaking changes** also go on the docs page `docs/migration/breaking-changes.mdx` and, when they need steps, in `docs/migration/v10.mdx`.
 
@@ -164,4 +163,5 @@ Prefer clean, minimal code patterns:
 - **Peer**: react and react-dom `>=19.0 <19.4`, three `>=0.185.0`
 - **State**: zustand@5
 - **Build**: unbuild with Rollup alias plugin
+- **Frame loop**: `@pmndrs/scheduler` (`useFrame` phases; its internals are tested upstream)
 - **Runtime**: suspend-react, react-use-measure, its-fine, dequal

@@ -61,9 +61,8 @@ export type RendererSupport = WebGLSupport | WebGPUSupport
 /**
  * What an entry point hands to `createRoot`/`Canvas`: a loader per renderer it can construct.
  *
- * The root entry provides both as dynamic imports, so an app downloads only the renderer its
- * Canvas asks for. `/legacy` and `/webgpu` provide one each, statically, for apps that would rather
- * have no extra request than the choice.
+ * The root entry provides WebGPU as a dynamic import, so an app downloads nothing of three before a
+ * Canvas mounts. `/legacy` provides WebGL statically. Core still accepts a provider offering both.
  */
 export interface RendererProvider {
   webgl?: () => WebGLSupport | Promise<WebGLSupport>

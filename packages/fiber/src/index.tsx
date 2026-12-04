@@ -10,8 +10,7 @@
  * `WebGPURenderer`. `RootState` stays the base state (the renderer union), which packages augment and
  * libraries that also run on `/legacy` type against.
  *
- * `WebGLRenderer` is only on `@react-three/fiber/legacy`. `@react-three/fiber/webgpu` is deprecated:
- * it is this entry with the renderer support imported statically.
+ * `WebGLRenderer` is only on `@react-three/fiber/legacy`.
  *
  * Usage:
  *   import { Canvas, useFrame } from '@react-three/fiber'

@@ -1,5 +1,5 @@
 /**
- * WebGPU entry type narrowing — compile-time guard for #3851.
+ * Root entry type narrowing (it renders with WebGPU) — compile-time guard for #3851.
  *
  * The assertions that matter here are checked by `tsc`, not by vitest: the repo's tsconfig
  * includes `packages/**\/*`, so `pnpm typecheck` compiles this file on every CI run and a
@@ -18,9 +18,9 @@
 import type { WebGLRenderer } from 'three'
 import type { WebGPURenderer } from 'three/webgpu'
 
-import { useThree, useFrame } from '../../src/webgpu'
+import { useThree, useFrame } from '../../src'
 import { useThree as useThreeCore, useFrame as useFrameCore } from '../../src/core'
-import type { RootState as WebGPURootState } from '../../src/webgpu'
+import type { WebGPURootState } from '../../src'
 import type { RootState as RootStateCore } from '../../types/store'
 
 /** Never invoked — this exists so `tsc` checks the bodies. */
@@ -57,7 +57,7 @@ function typeAssertions() {
   void [renderer, state, fromState, gl, asBase, width]
 }
 
-describe('webgpu entry: narrowed state hooks (#3851)', () => {
+describe('root entry: narrowed state hooks (#3851)', () => {
   it('re-exports the core implementations unchanged (types-only narrowing)', () => {
     // If these ever diverge, the entry has grown a second code path to keep in sync — which is
     // exactly what re-typing rather than wrapping was meant to avoid.

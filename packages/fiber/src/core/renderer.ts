@@ -201,8 +201,7 @@ export function initializeRenderer<TCanvas extends HTMLCanvasElement | Offscreen
   }
   if (rendererConfig && !webgpu) {
     throw new Error(
-      'WebGPURenderer (renderer prop) is not available on this entry. ' +
-        'Use @react-three/fiber or @react-three/fiber/webgpu instead.',
+      'WebGPURenderer (renderer prop) is not available on this entry. ' + 'Use @react-three/fiber instead.',
     )
   }
   if (glConfig && rendererConfig) {
@@ -215,7 +214,7 @@ export function initializeRenderer<TCanvas extends HTMLCanvasElement | Offscreen
   if (primary && !webgpu) {
     throw new Error(
       'R3F: <Canvas primary> shares a WebGPU renderer and is not available on this entry. ' +
-        'Use @react-three/fiber or @react-three/fiber/webgpu instead.',
+        'Use @react-three/fiber instead.',
     )
   }
   if (primary && glConfig) {
@@ -231,7 +230,7 @@ export function initializeRenderer<TCanvas extends HTMLCanvasElement | Offscreen
     if (!webgpu || glConfig) {
       throw new Error(
         `R3F: share="${share}" borrows a WebGPU renderer and cannot be used with WebGL. ` +
-          'Remove the `gl` prop, or use @react-three/fiber or @react-three/fiber/webgpu.',
+          'Remove the `gl` prop, or use @react-three/fiber.',
       )
     }
     if (isInstanceOrFactory(rendererConfig)) {
@@ -286,7 +285,7 @@ export function initializeRenderer<TCanvas extends HTMLCanvasElement | Offscreen
 
   //* Determine which renderer to use ==============================
   // Each entry offers one renderer:
-  // - @react-three/fiber and @react-three/fiber/webgpu: WebGPU (a dynamic and a static loader)
+  // - @react-three/fiber: WebGPU (loaded on demand)
   // - @react-three/fiber/legacy: WebGL
   // A provider offering both still works: WebGL unless the renderer prop, `primary`, or a primary
   // to share asks for WebGPU.
@@ -409,9 +408,8 @@ export function initializeRenderer<TCanvas extends HTMLCanvasElement | Offscreen
         }
 
         //* WebGPU path ---
-        // This path is taken when:
-        // 1. @react-three/fiber/webgpu - always, even without the renderer prop
-        // 2. @react-three/fiber with the renderer prop or `primary`
+        // This path is taken on @react-three/fiber (always, even without the renderer prop), or
+        // on a provider offering both renderers when the renderer prop or `primary` asks for it,
         // and there is no primary to share (or this canvas is the primary, or opted out).
         // If rendererConfig is undefined, resolveRenderer creates a default WebGPURenderer;
         // if it is a pre-initialized external renderer, init is skipped (#3651).

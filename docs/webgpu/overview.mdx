@@ -52,7 +52,6 @@ The import decides the renderer. `@react-three/fiber` renders with `WebGPURender
 | Import from                 | Renderer       | What you get                                                                                            |
 | --------------------------- | -------------- | ------------------------------------------------------------------------------------------------------- |
 | `@react-three/fiber`        | WebGPURenderer | Loaded on demand; node materials as JSX                                                                 |
-| `@react-three/fiber/webgpu` | WebGPURenderer | **Deprecated**, removed in the first beta. The same renderer, imported statically, typed against `WebGPURenderer` |
 | `@react-three/fiber/legacy` | WebGLRenderer  | No WebGPU code reachable; typed against `WebGLRenderer`; GLSL `ShaderMaterial`, `onBeforeCompile` and WebGL-only libraries |
 
 ```tsx
@@ -64,7 +63,7 @@ import { useUniforms } from '@react-three/tsl'
 import { Canvas, useFrame } from '@react-three/fiber/legacy'
 ```
 
-`@react-three/fiber/webgpu` was the WebGPU entry while the default import rendered with WebGL. It stays for the v10 alphas; import from `@react-three/fiber` instead, whose hooks are typed for WebGPU with nothing to register (see [Typing the renderer](../API/typescript#typing-the-renderer)).
+`@react-three/fiber/webgpu` was the WebGPU entry while the default import rendered with WebGL. It is removed: import from `@react-three/fiber` instead, whose hooks are typed for WebGPU with nothing to register (see [Typing the renderer](../API/typescript#typing-the-renderer)).
 
 `WebGPURenderer` cannot compile GLSL. A `ShaderMaterial` or `RawShaderMaterial` on a WebGPU canvas renders as a blank default material, and R3F warns once in development, pointing here. Port the shader to a node material (TSL), or import from `/legacy`. Passing the WebGL `gl` prop to a `@react-three/fiber` Canvas throws for the same reason.
 

@@ -48,11 +48,6 @@
       "import": "./dist/legacy.mjs",
       "require": "./dist/legacy.cjs"
     },
-    "./webgpu": {
-      "types": "./dist/webgpu/index.d.ts",
-      "import": "./dist/webgpu/index.mjs",
-      "require": "./dist/webgpu/index.cjs"
-    },
     "./extension": {
       "types": "./dist/extension.d.ts",
       "import": "./dist/extension.mjs",

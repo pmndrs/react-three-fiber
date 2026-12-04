@@ -3,7 +3,7 @@
 // (a workspace link), which is also where its RootState augmentation points.
 import type { Color, UniformNode, RenderPipeline, Vector2, Vector3 } from 'three/webgpu'
 import { useUniforms, useUniform, useNodes, useLocalNodes, useRenderPipeline } from '../../packages/tsl/dist/index'
-import { useFrame, useStore, useThree } from '../../packages/fiber/dist/webgpu/index'
+import { useFrame, useStore, useThree } from '../../packages/fiber/dist/index'
 import { cross, float, mix, color, normalView, sin, int, vec2 } from 'three/tsl'
 
 export function Consumer() {

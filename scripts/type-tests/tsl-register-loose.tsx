@@ -3,7 +3,7 @@
 // Only uniforms are registered here, so nodes stay unregistered and loose.
 import type { Color, UniformNode as ThreeUniformNode } from 'three/webgpu'
 import { useNodes, useUniforms } from '@react-three/tsl'
-import { useFrame } from '../../packages/fiber/dist/webgpu/index'
+import { useFrame } from '../../packages/fiber/dist/index'
 import { color, mix, sin } from 'three/tsl'
 
 declare module '@react-three/tsl' {

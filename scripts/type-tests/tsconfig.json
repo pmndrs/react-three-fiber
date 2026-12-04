@@ -11,5 +11,5 @@
     "types": ["@webgpu/types"],
     "jsx": "react-jsx"
   },
-  "files": ["./webgpu-consumer.ts", "./webgpu-element-type.tsx"]
+  "files": ["./default-consumer.ts", "./default-element-type.tsx"]
 }

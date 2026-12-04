@@ -11,10 +11,6 @@ export default defineConfig({
     alias: [
       // Point directly to fiber source for HMR (bypasses dist/stub files)
       // NOTE: More specific paths must come BEFORE less specific ones
-      {
-        find: '@react-three/fiber/webgpu',
-        replacement: path.resolve(__dirname, '../packages/fiber/src/webgpu/index.tsx'),
-      },
       { find: '@react-three/tsl', replacement: path.resolve(__dirname, '../packages/tsl/src/index.ts') },
       {
         find: '@react-three/fiber/extension',
