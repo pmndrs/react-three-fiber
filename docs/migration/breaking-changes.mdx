@@ -9,7 +9,7 @@ nav: 33
 Everything that can break an app or library moving from `@react-three/fiber` v9 to v10, in one
 list. Each entry says what to do; the [migration guide](/migration/v10) has the detail and
 examples, and [`CHANGELOG-ALPHA.md`](https://github.com/pmndrs/react-three-fiber/blob/v10/CHANGELOG-ALPHA.md)
-has the history per alpha.
+has the history per prerelease.
 
 Many of these throw an error that names the fix. The ones marked **silent** change behaviour or
 types without an error, so check for them.
@@ -39,7 +39,7 @@ types without an error, so check for them.
 | ---------------------------------------------------- | --------------------------------------------- | ------- |
 | `three` peer is `>=0.185.0`.                         | Upgrade three (r181–r184 cannot install v10). | alpha.3 |
 | `react` / `react-dom` peer is `>=19.0 <19.4`.        | React 19.0–19.3 (alpha.3 to alpha.5: `<19.3`). | alpha.3 |
-| `@react-three/drei` has no release for fiber 10 yet. | Expect peer warnings during the alpha.        | —       |
+| `@react-three/drei` 10 does not accept fiber 10.     | Use drei v11 (`@react-three/drei@alpha`).     | —       |
 
 ## Canvas props
 

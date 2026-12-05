@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 10.0.0-beta.1
+
 ### Major Changes
 
 - `@react-three/test-renderer/webgpu` is removed (deprecated in alpha.6). Use the default entry,
