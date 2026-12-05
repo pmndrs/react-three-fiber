@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Features
+
+- `useGLTF` loads glTF/GLB models, importing `GLTFLoader` on first use and the Draco, Meshopt or
+  KTX2 decoder only for a file that declares it, with `preload`, `clear` and `setDecoderPath` (#3954).
+
 ## 10.0.0-beta.1
 
 ### Breaking Changes
@@ -10,11 +15,6 @@
   which renders with WebGPU and types its hooks for it. Its `RootState` is `WebGPURootState` on the
   root entry; `createTextureOperations` and the `TextureEntry` / `TextureNode` aliases are no longer
   exported. Full detail is in [`CHANGELOG-ALPHA.md`](../../CHANGELOG-ALPHA.md#unreleased).
-
-### Features
-
-- `useGLTF` loads glTF/GLB models, importing `GLTFLoader` on first use and the Draco, Meshopt or
-  KTX2 decoder only for a file that declares it, with `preload`, `clear` and `setDecoderPath` (#3954).
 
 ### Bug Fixes
 
