@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Features
+
+- `useGLTF` loads glTF/GLB models, importing `GLTFLoader` on first use and the Draco, Meshopt or
+  KTX2 decoder only for a file that declares it, with `preload`, `clear` and `setDecoderPath` (#3954).
+
 ## 10.0.0-beta.1
 
 ### Breaking Changes
