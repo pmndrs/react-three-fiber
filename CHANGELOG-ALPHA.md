@@ -10,8 +10,7 @@ This changelog tracks changes during the v10 alpha and beta period. For the full
 
 ## 10.0.0-beta.1
 
-The first beta. v10 is feature-complete for 10.0: from here to the release, changes are fixes.
-Install with `npm install @react-three/fiber@beta`.
+The first beta. Install with `npm install @react-three/fiber@beta`.
 
 ### Breaking Changes
 
