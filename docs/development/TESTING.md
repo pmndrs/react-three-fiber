@@ -260,6 +260,7 @@ What `verify-treeshake` checks, per bundler:
 - **`/legacy` app**: the WebGL renderer and never the WebGPU one.
 - **A library importing hooks** from the root or `/extension` entry adds no renderer, next to any app, and core is bundled once.
 - **Root app with `<Environment>`**: the decoders stay lazy.
+- **`useGLTF`**, in every case: no eager output carries `GLTFLoader` or a decoder, and an app that never calls it can reach none of them. A root or `/legacy` app that calls it gets `GLTFLoader` in a lazy chunk without the decoders, and `DRACOLoader`, `MeshoptDecoder` and `KTX2Loader` each in a lazy chunk of their own; on the root entry none of them carries the WebGL renderer. The sizes printed are what each one downloads on top of what is already loaded.
 
 `R3F_TREESHAKE_DUMP=1` keeps every case's output under `node_modules/.cache/r3f-verify-treeshake`; `R3F_TREESHAKE_VERBOSE=1` prints every check.
 

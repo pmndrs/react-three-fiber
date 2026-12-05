@@ -14,6 +14,9 @@
  *   whose closure carries the WebGPU renderer only, and no chunk carries the WebGL one (that is
  *   `/legacy`'s).
  * - `/legacy` carries the WebGL renderer statically and never the WebGPU one.
+ * - useGLTF costs nothing until it is called: no app carries GLTFLoader or a decoder eagerly, and an
+ *   app that never calls it carries them in no chunk at all. Where it is called, GLTFLoader is a lazy
+ *   chunk of its own and each decoder (Draco, Meshopt, KTX2) a further one, loaded only on demand.
  *
  * Usage: node scripts/verify-treeshake.js          (R3F_TREESHAKE_DUMP=1 keeps the outputs)
  */
@@ -57,6 +60,13 @@ const MARKERS = {
   webgl: /this\.isWebGLRenderer = true/,
   webgpu: /this\.isWebGPURenderer = true/,
 }
+// Error strings each three addon carries (comments are not reliable across bundlers).
+const ADDONS = {
+  GLTFLoader: /THREE\.GLTFLoader: Unsupported asset/,
+  DRACOLoader: /THREE\.DRACOLoader: /,
+  KTX2Loader: /THREE\.KTX2Loader: /,
+  MeshoptDecoder: /var wasm_simd =|wasm_simd = "/,
+}
 // Each copy of core registers the store context under this key once.
 const CORE_KEY = /@react-three\/fiber\.context/g
 
@@ -85,6 +95,19 @@ const CASES = [
   { name: 'Library only, on root (no Canvas)', lib: 'root', eager: { webgl: false, webgpu: false } },
   { name: 'Library only, on /extension', lib: 'extension', eager: { webgl: false, webgpu: false } },
   {
+    name: 'Root app + useGLTF (GLTFLoader and each decoder stay lazy)',
+    app: 'root',
+    gltf: true,
+    eager: { webgl: false, webgpu: false },
+    lazy: { webgpu: { webgl: false, webgpu: true } },
+  },
+  {
+    name: 'Legacy app + useGLTF',
+    app: 'legacy',
+    gltf: true,
+    eager: { webgl: true, webgpu: false },
+  },
+  {
     name: 'Root app + <Environment> (decoders stay lazy)',
     app: 'root',
     environment: true,
@@ -105,7 +128,9 @@ function writeConsumer(caseDir, testCase) {
     kept.push(`{ ${names} }`)
   }
   if (testCase.app) {
-    const names = testCase.environment ? 'Canvas, Environment' : 'Canvas'
+    const names = ['Canvas', testCase.environment && 'Environment', testCase.gltf && 'useGLTF']
+      .filter(Boolean)
+      .join(', ')
     lines.push(`import { ${names} } from '${ENTRIES[testCase.app]}'`)
     kept.push(`{ ${names} }`)
   }
@@ -196,6 +221,21 @@ function closure(chunks, start) {
   return [...seen].map((name) => byName.get(name))
 }
 
+/** The chunks reached from `start` through static and dynamic imports: all an app can ever load. */
+function reachable(chunks, start) {
+  const byName = new Map(chunks.map((chunk) => [chunk.name, chunk]))
+  const seen = new Set()
+  const visit = (name) => {
+    if (seen.has(name) || !byName.has(name)) return
+    seen.add(name)
+    const chunk = byName.get(name)
+    chunk.imports.forEach(visit)
+    chunk.dynamicImports.forEach(visit)
+  }
+  start.forEach(visit)
+  return [...seen].map((name) => byName.get(name))
+}
+
 const codeOf = (chunks) => chunks.map((chunk) => chunk.code).join('\n')
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`
 
@@ -204,6 +244,68 @@ function checkRenderers(code, expected, label, results) {
     const present = MARKERS[renderer].test(code)
     const name = renderer === 'webgl' ? 'WebGLRenderer' : 'WebGPURenderer'
     results.push([present === expected[renderer], `${label}: ${name} ${expected[renderer] ? 'present' : 'absent'}`])
+  }
+}
+
+/**
+ * useGLTF's loader and decoders. None may be eager. An app that never calls useGLTF must carry
+ * none of them in any chunk; one that does gets GLTFLoader in a lazy chunk without the decoders,
+ * and each decoder in a lazy chunk of its own, without WebGLRenderer on the root entry.
+ */
+function checkGLTF(chunks, eager, eagerCode, testCase, results, sizes) {
+  for (const [name, marker] of Object.entries(ADDONS)) results.push([!marker.test(eagerCode), `eager: no ${name}`])
+
+  const eagerNames = new Set(eager.map((chunk) => chunk.name))
+  const lazy = chunks.filter((chunk) => !eagerNames.has(chunk.name))
+  if (!testCase.gltf) {
+    // esbuild emits a chunk for every dynamic import it parsed, even one whose caller it dropped, so
+    // the check is what the app can reach (static or dynamic imports), not which files exist.
+    const found = reachable(
+      chunks,
+      eager.map((chunk) => chunk.name),
+    )
+      .filter((chunk) => ADDONS.GLTFLoader.test(chunk.code))
+      .map((chunk) => chunk.name)
+    results.push([
+      !found.length,
+      `useGLTF unused: no reachable chunk carries GLTFLoader${found.length ? ` (${found})` : ''}`,
+    ])
+    return
+  }
+
+  // What is already downloaded when a hook runs: the eager output and the renderer support the
+  // Canvas loaded. A decoder loads after GLTFLoader, so GLTFLoader's closure is not its cost either.
+  const support = lazy.filter((chunk) => MARKERS.webgl.test(chunk.code) || MARKERS.webgpu.test(chunk.code))
+  const loaded = new Set([
+    ...eagerNames,
+    ...closure(
+      chunks,
+      support.map((chunk) => chunk.name),
+    ).map((c) => c.name),
+  ])
+  const gltfChunks = lazy.filter((chunk) => ADDONS.GLTFLoader.test(chunk.code)).map((chunk) => chunk.name)
+  const withGLTF = new Set([...loaded, ...closure(chunks, gltfChunks).map((chunk) => chunk.name)])
+
+  for (const [name, marker] of Object.entries(ADDONS)) {
+    // The lazy chunk(s) holding this addon, and what loading it downloads on top
+    const holders = lazy.filter((chunk) => marker.test(chunk.code))
+    if (!holders.length) {
+      results.push([false, `lazy: no chunk carries ${name}`])
+      continue
+    }
+    const before = name === 'GLTFLoader' ? loaded : withGLTF
+    const own = [...new Set(holders.flatMap((chunk) => closure(chunks, [chunk.name])))].filter(
+      (chunk) => !before.has(chunk.name),
+    )
+    const code = codeOf(own)
+    for (const [other, otherMarker] of Object.entries(ADDONS)) {
+      if (other === name || (name !== 'GLTFLoader' && other === 'GLTFLoader')) continue
+      // GLTFLoader's chunk must not pull in a decoder; a decoder's may share three with it
+      if (name === 'GLTFLoader' || other !== 'GLTFLoader')
+        results.push([!otherMarker.test(code), `lazy ${name}: does not carry ${other}`])
+    }
+    if (testCase.app === 'root') results.push([!MARKERS.webgl.test(code), `lazy ${name}: no WebGLRenderer`])
+    sizes.push(`${name} ${kb(code.length)}`)
   }
 }
 
@@ -220,6 +322,8 @@ function analyze(chunks, testCase) {
     coreCopies <= 1,
     `eager: core bundled ${coreCopies === 0 ? 'not at all' : 'once'} (found ${coreCopies})`,
   ])
+
+  checkGLTF(chunks, eager, eagerCode, testCase, results, sizes)
 
   if (testCase.lazy) {
     // The renderer supports are the lazy chunks whose closure carries a renderer. Find each by its
