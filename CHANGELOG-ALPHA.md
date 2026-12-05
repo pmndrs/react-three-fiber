@@ -22,6 +22,15 @@ This changelog tracks changes during the v10 alpha period. For the full per-pack
 
 ### Features
 
+- `useGLTF(path | path[], options?)` loads glTF/GLB models with Suspense and per-URL caching, from
+  every entry, with `useGLTF.preload`, `useGLTF.clear` and `useGLTF.setDecoderPath`. The result
+  carries `nodes`, `materials` and `meshes`. Nothing of it is in an app's eager bundle: `GLTFLoader`
+  is imported on first use, and `DRACOLoader`, `MeshoptDecoder` or `KTX2Loader` only for a file whose
+  `extensionsUsed` declares Draco, Meshopt or Basis textures. The Draco decoder defaults to
+  gstatic's 1.5.5 (as drei) and the Basis transcoder to the installed three's copy on jsDelivr;
+  `useGLTF.setDecoderPath({ draco, basis })` points both at self-hosted files. drei's positional
+  form, `useGLTF(path, useDraco, useMeshopt, extendLoader)`, also works
+  ([#3954](https://github.com/pmndrs/react-three-fiber/issues/3954)).
 - `@react-three/test-renderer` exports `mockWebGPU` and `unmockWebGPU` from its default entry (they
   were only on the removed `/webgpu` entry).
 

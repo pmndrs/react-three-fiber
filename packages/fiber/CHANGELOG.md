@@ -9,6 +9,11 @@
   root entry; `createTextureOperations` and the `TextureEntry` / `TextureNode` aliases are no longer
   exported. Full detail is in [`CHANGELOG-ALPHA.md`](../../CHANGELOG-ALPHA.md#unreleased).
 
+### Features
+
+- `useGLTF` loads glTF/GLB models, importing `GLTFLoader` on first use and the Draco, Meshopt or
+  KTX2 decoder only for a file that declares it, with `preload`, `clear` and `setDecoderPath` (#3954).
+
 ### Bug Fixes
 
 - `useLoader` names the URL when a loader's `loadAsync` rejects, keeping the original error as `cause` and rethrowing an `AbortError` as is (#4064).

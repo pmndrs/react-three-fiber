@@ -258,6 +258,64 @@ You can pre-load assets in global space so that models can be loaded in anticipa
 useLoader.preload(GLTFLoader, '/model.glb' /* extensions */)
 ```
 
+## `useGLTF`
+
+Loads a glTF or GLB model with three's `GLTFLoader`, with Suspense, and caches it per URL. The result is three's `GLTF` (`scene`, `animations`, `cameras`, ...) plus the named `nodes`, `materials` and `meshes` that [gltfjsx](https://github.com/pmndrs/gltfjsx) components read.
+
+```jsx
+import { useGLTF } from '@react-three/fiber'
+
+function Model(props) {
+  const { scene } = useGLTF('/model.glb')
+  return <primitive object={scene} {...props} />
+}
+
+useGLTF.preload('/model.glb')
+```
+
+Nothing of it is downloaded until it is used. `GLTFLoader` is loaded on the first `useGLTF`, and each decoder only for a file that declares the extension needing it in its `extensionsUsed`:
+
+| Extension                                              | Decoder loaded                      | Extra files fetched at runtime                    |
+| ------------------------------------------------------ | ----------------------------------- | ------------------------------------------------- |
+| `KHR_draco_mesh_compression`                           | `DRACOLoader`                       | Draco decoder (`.js` + `.wasm`)                   |
+| `EXT_meshopt_compression`, `KHR_meshopt_compression`   | `MeshoptDecoder`                    | none (the WASM is inlined)                        |
+| `KHR_texture_basisu`                                   | `KTX2Loader`, set up for the root's renderer | Basis transcoder (`.js` + `.wasm`)       |
+
+An uncompressed model costs `GLTFLoader` and nothing else.
+
+### Options
+
+```jsx
+useGLTF('/model.glb', {
+  draco: true, // or a decoder path for this load, or false to never attach one
+  meshopt: true,
+  ktx2: true, // or a transcoder path for this load, or false
+  extendLoader: (loader) => loader.setRequestHeader({ Authorization: token }),
+})
+```
+
+`extendLoader` runs on the `GLTFLoader` before it fetches, so `setPath`, `setResourcePath`, `setRequestHeader`, `setWithCredentials` and `register(plugin)` apply as with `GLTFLoader.load`, and a decoder you set there is kept. A `.gltf` resolves its external `.bin` and textures against its own URL, as `GLTFLoader.load` does. drei's positional form, `useGLTF(path, useDraco, useMeshopt, extendLoader)`, is accepted too. Options only apply to the load that fills the cache: the first `useGLTF` or `preload` for a URL.
+
+An array of paths returns an array of results. A failed load throws an error naming the URL, with the original error as `cause`.
+
+### Decoder files
+
+The Draco decoder and the Basis transcoder are WebAssembly files fetched from a URL when a model needs them. By default Draco comes from Google's CDN (`https://www.gstatic.com/draco/versioned/decoders/1.5.5/`, the same as drei) and Basis from jsDelivr at the installed three release (`https://cdn.jsdelivr.net/npm/three@0.<revision>.0/examples/jsm/libs/basis/`), since the transcoder has to match the `KTX2Loader` that drives it. To self-host, copy `node_modules/three/examples/jsm/libs/draco/gltf/` and `node_modules/three/examples/jsm/libs/basis/` to your public folder and set the paths once, before the first load:
+
+```jsx
+useGLTF.setDecoderPath({ draco: '/draco/', basis: '/basis/' })
+```
+
+A string sets the Draco path only, as drei's `useGLTF.setDecoderPath` does.
+
+### Cache
+
+`useGLTF.preload(path, options?)` starts a load outside React, so a later `useGLTF` finds it in the cache. `useGLTF.clear(path)` removes it; the next `useGLTF` loads it again. Neither disposes geometries, materials or textures.
+
+### TypeScript
+
+`useGLTF` returns `GLTF & ObjectMap`, with `meshes` optional in the type so that gltfjsx's generated `useGLTF(url) as GLTFResult` compiles against it. gltfjsx imports `GLTF` from `three-stdlib`; with that type the cast needs `as unknown as GLTFResult`, while `import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'` works as is.
+
 ## `useTexture`
 
 In v10, `useTexture` is exported from `@react-three/fiber`. It loads textures through `TextureLoader` with Suspense support, without requiring you to import the loader. Pass a URL, an array of URLs, or a record of names to URLs; the returned textures mirror that input shape.
