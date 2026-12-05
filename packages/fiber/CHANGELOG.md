@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 10.0.0-beta.1
+
 ### Breaking Changes
 
 - `@react-three/fiber/webgpu` is removed (deprecated in alpha.6). Import from `@react-three/fiber`,
@@ -16,6 +18,7 @@
 
 ### Bug Fixes
 
+- The last `<Canvas>` to unmount is no longer kept in memory until another one mounts (`@pmndrs/scheduler` 0.3.1).
 - `useLoader` names the URL when a loader's `loadAsync` rejects, keeping the original error as `cause` and rethrowing an `AbortError` as is (#4064).
 - Reject mismatched URL and custom cache key counts in `useLoader`, `preload`, and `clear`.
 - `onDoubleClick` fires in Chrome: a `dblclick`, which has no `pointerId`, reads the pointer that last pressed or clicked instead of pointer 0, and its `delta` is measured from the real press (#4053).
