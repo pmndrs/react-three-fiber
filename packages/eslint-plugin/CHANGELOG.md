@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.0-beta.1
+
 ### Patch Changes
 
 - `no-removed-imports` reports `@react-three/fiber/webgpu` and `@react-three/test-renderer/webgpu`

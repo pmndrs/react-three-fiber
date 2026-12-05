@@ -6,7 +6,7 @@ nav: 32
 
 # v10 Migration Guide
 
-> **Alpha Release** - v10 is currently in alpha. We'd love your feedback!
+> **Beta Release** - v10 is currently in beta. We'd love your feedback!
 >
 > - [Report an issue](https://github.com/pmndrs/react-three-fiber/issues/new?labels=v10) - Found a bug? Let us know
 > - [Join the discussion](https://github.com/pmndrs/react-three-fiber/discussions) - Questions or ideas
@@ -553,7 +553,7 @@ function WobblyMesh() {
 The TSL resource hooks live in their own package. Install it and change the import; apart from `useRenderPipeline` (below), they work as before. `state.uniforms`, `state.nodes`, `state.buffers` and `state.gpuStorage` stay on `RootState` (the package adds them), so `useFrame(({ uniforms }) => ...)` and `useThree((s) => s.uniforms)` keep working.
 
 ```bash
-npm install @react-three/tsl@alpha
+npm install @react-three/tsl@beta
 ```
 
 ```tsx
@@ -611,9 +611,8 @@ You don't need browser WebGPU support for the default either: `WebGPURenderer` f
 
 On `@react-three/fiber/legacy`, yes: it keeps the v9 `WebGLRenderer` surface these packages build on. On the default import, the renderer-agnostic parts of drei (controls, cameras, loaders, `Html`, ...) work, but anything built on GLSL or `EffectComposer` (most of `postprocessing`, drei's shader materials) needs `/legacy` until those packages support `WebGPURenderer`.
 
-There is also a peer-range caveat during the alpha: a `@react-three/drei` release declaring support for
-`@react-three/fiber@^10` is still pending, so your package manager may warn or refuse to resolve
-until it lands.
+drei's line for fiber 10 is v11, in prerelease as `@react-three/drei@alpha`. drei 10 declares fiber 9 as
+its peer, so your package manager may warn or refuse to resolve it next to fiber 10.
 
 ### What if I'm using `state.gl` everywhere?
 

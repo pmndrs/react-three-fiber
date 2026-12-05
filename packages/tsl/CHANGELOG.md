@@ -1,5 +1,9 @@
 # @react-three/tsl
 
+## 10.0.0-beta.1
+
+No changes to the hooks. Released alongside `@react-three/fiber` 10.0.0-beta.1.
+
 ## 10.0.0-alpha.6
 
 First release. Full detail is in
