@@ -613,6 +613,43 @@ describe('events', () => {
         expect((event.object as THREE.Mesh).material).toBe(materialB)
       })
     })
+
+    it('calls a capturing parent once while its child is hit', async () => {
+      const onDown = jest.fn((e: ThreeEvent<PointerEvent>) => (e.target as any).setPointerCapture(e.pointerId))
+      const onMove = jest.fn()
+
+      await act(async () => {
+        render(
+          <Canvas>
+            <group onPointerDown={onDown} onPointerMove={onMove}>
+              <mesh>
+                <boxGeometry args={[2, 2]} />
+                <meshBasicMaterial />
+              </mesh>
+            </group>
+          </Canvas>,
+        )
+      })
+
+      const canvas = getContainer()
+      canvas.setPointerCapture = jest.fn()
+      canvas.releasePointerCapture = jest.fn()
+
+      const down = new PointerEvent('pointerdown', { pointerId })
+      Object.defineProperty(down, 'offsetX', { get: () => 577 })
+      Object.defineProperty(down, 'offsetY', { get: () => 480 })
+      await act(async () => canvas.dispatchEvent(down))
+      expect(canvas.setPointerCapture).toHaveBeenCalledWith(pointerId)
+      const downPoint = onDown.mock.calls[0][0].point.clone()
+
+      const move = new PointerEvent('pointermove', { pointerId })
+      Object.defineProperty(move, 'offsetX', { get: () => 590 })
+      Object.defineProperty(move, 'offsetY', { get: () => 470 })
+      await act(async () => canvas.dispatchEvent(move))
+
+      expect(onMove).toHaveBeenCalledTimes(1)
+      expect((onMove.mock.calls[0][0] as ThreeEvent<PointerEvent>).point.equals(downPoint)).toBe(false)
+    })
   })
 
   it('can handle primitives', async () => {

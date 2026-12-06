@@ -269,9 +269,13 @@ export function createEvents(store: RootStore) {
     }
 
     // If the interaction is captured, make all capturing targets part of the intersect.
+    // Skip targets a fresh hit already reaches, or they would also receive the stale captured intersection.
     if ('pointerId' in event && state.internal.capturedMap.has(event.pointerId)) {
       for (let captureData of state.internal.capturedMap.get(event.pointerId)!.values()) {
-        if (!duplicates.has(makeId(captureData.intersection))) intersections.push(captureData.intersection)
+        const { intersection } = captureData
+        if (duplicates.has(makeId(intersection))) continue
+        if (intersections.some((hit) => hit.eventObject === intersection.eventObject)) continue
+        intersections.push(intersection)
       }
     }
     return intersections
