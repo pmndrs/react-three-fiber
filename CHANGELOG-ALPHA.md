@@ -6,6 +6,18 @@ This changelog tracks changes during the v10 alpha and beta period. For the full
 
 ## Unreleased
 
+### Features
+
+- `useGLTF(path | path[], options?)` loads glTF/GLB models with Suspense and per-URL caching, from
+  every entry, with `useGLTF.preload`, `useGLTF.clear` and `useGLTF.setDecoderPath`. The result
+  carries `nodes`, `materials` and `meshes`. Nothing of it is in an app's eager bundle: `GLTFLoader`
+  is imported on first use, and `DRACOLoader`, `MeshoptDecoder` or `KTX2Loader` only for a file whose
+  `extensionsUsed` declares Draco, Meshopt or Basis textures. The Draco decoder defaults to
+  gstatic's 1.5.5 (as drei) and the Basis transcoder to the installed three's copy on jsDelivr;
+  `useGLTF.setDecoderPath({ draco, basis })` points both at self-hosted files. drei's positional
+  form, `useGLTF(path, useDraco, useMeshopt, extendLoader)`, also works
+  ([#3954](https://github.com/pmndrs/react-three-fiber/issues/3954)).
+
 ### Bug Fixes
 
 - **A capturing parent is called once per event.** When a `group` captured the pointer and the pointer moved over one of its children, the group's handler ran twice: once with the fresh hit, then with the intersection stored at capture time, so the second `onPointerMove` reported the `pointerdown` point. A captured intersection is now only added for targets no fresh hit already reaches (#4080, #2248).

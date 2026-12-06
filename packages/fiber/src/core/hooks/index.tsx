@@ -13,6 +13,7 @@ export * from './useTexture'
 export * from './useTextures'
 export * from './useRenderTarget'
 export * from './useEnvironment'
+export { useGLTF, type UseGLTFOptions, type UseGLTFResult, type GLTFDecoderPaths } from './useGLTF'
 
 /**
  * Exposes an object's {@link Instance}.

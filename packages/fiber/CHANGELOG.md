@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Features
+
+- `useGLTF` loads glTF/GLB models, importing `GLTFLoader` on first use and the Draco, Meshopt or
+  KTX2 decoder only for a file that declares it, with `preload`, `clear` and `setDecoderPath` (#3954).
+
 ### Bug Fixes
 
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).
