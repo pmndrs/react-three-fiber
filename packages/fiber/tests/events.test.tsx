@@ -4,7 +4,7 @@ import { render, fireEvent, RenderResult, createEvent } from '@testing-library/r
 import { act } from './utils/act'
 import { Canvas, extend } from '../src/legacy'
 import * as THREE from 'three'
-import type { RootState } from '#types'
+import type { RootState, ThreeEvent } from '#types'
 
 const getContainer = () => document.querySelector('canvas') as HTMLCanvasElement
 
@@ -704,6 +704,42 @@ describe('events', () => {
         expect(event.eventObject).toBeInstanceOf(THREE.Group)
         expect((event.object as THREE.Mesh).material).toBe(materialB)
       })
+    })
+
+    it('calls a capturing parent once while its child is hit', async () => {
+      const onDown = vi.fn((e: ThreeEvent<PointerEvent>) => (e.target as any).setPointerCapture(e.pointerId))
+      const onMove = vi.fn()
+
+      await act(async () => {
+        render(
+          <Canvas>
+            <group onPointerDown={onDown} onPointerMove={onMove}>
+              <mesh>
+                <boxGeometry args={[2, 2]} />
+                <meshBasicMaterial />
+              </mesh>
+            </group>
+          </Canvas>,
+        )
+      })
+
+      const canvas = getContainer()
+      canvas.setPointerCapture = vi.fn()
+      canvas.releasePointerCapture = vi.fn()
+
+      await act(async () => {
+        canvas.dispatchEvent(createPointerEvent('pointerdown', { pointerId, offsetX: 577, offsetY: 480 }))
+      })
+      expect(canvas.setPointerCapture).toHaveBeenCalledWith(pointerId)
+      const downPoint = onDown.mock.calls[0][0].point.clone()
+
+      await act(async () => {
+        canvas.dispatchEvent(createPointerEvent('pointermove', { pointerId, offsetX: 590, offsetY: 470 }))
+      })
+
+      // Once, with the fresh hit: not a second time with the intersection stored at capture
+      expect(onMove).toHaveBeenCalledTimes(1)
+      expect((onMove.mock.calls[0][0] as ThreeEvent<PointerEvent>).point.equals(downPoint)).toBe(false)
     })
 
     it('should release when the capture target is unmounted', async () => {
