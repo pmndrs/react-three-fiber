@@ -165,10 +165,13 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v5
 
+      # No pnpm in this job, and package.json names it as the package manager: without this
+      # setup-node tries to cache its store and fails looking for the executable.
       - name: Use Node 24
         uses: actions/setup-node@v5
         with:
           node-version: 24
+          package-manager-cache: false
 
       # Re-runnable: an existing release (from an earlier attempt) is left alone.
       - name: Create tag and release
