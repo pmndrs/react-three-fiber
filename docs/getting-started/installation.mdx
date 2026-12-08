@@ -73,24 +73,34 @@ Make sure to check out our [official next.js starter](https://github.com/pmndrs/
 
 You can use React Three Fiber with browser-ready ES Modules from [esm.sh](https://esm.sh) and a JSX-like syntax powered by [htm](https://github.com/developit/htm).
 
+Give the canvas a full-height root and run the example in a module script:
+
+```html
+<style>html, body, #root { height: 100%; margin: 0; }</style>
+<div id="root"></div>
+<script type="module" src="./app.js"></script>
+```
+
+In `app.js`:
+
 ```jsx
-import ReactDOM from 'https://esm.sh/react-dom'
-import React, { useRef, useState } from 'https://esm.sh/react'
-import { Canvas, useFrame } from 'https://esm.sh/@react-three/fiber'
-import htm from 'https://esm.sh/htm'
+import { createRoot } from 'https://esm.sh/react-dom@19.3.1/client'
+import React, { useRef, useState } from 'https://esm.sh/react@19.3.1'
+import { Canvas, useFrame } from 'https://esm.sh/@react-three/fiber@9.8.2?deps=react@19.3.1,react-dom@19.3.1,three@0.185.1'
+import htm from 'https://esm.sh/htm@3.1.1'
 
 const html = htm.bind(React.createElement)
-ReactDOM.render(html`<${Canvas}>...<//>`, document.getElementById('root'))
+createRoot(document.getElementById('root')).render(html`<${Canvas}>...<//>`)
 ```
 
 <details>
 <summary>Full example</summary>
 
 ```jsx
-import ReactDOM from 'https://esm.sh/react-dom'
-import React, { useRef, useState } from 'https://esm.sh/react'
-import { Canvas, useFrame } from 'https://esm.sh/@react-three/fiber'
-import htm from 'https://esm.sh/htm'
+import { createRoot } from 'https://esm.sh/react-dom@19.3.1/client'
+import React, { useRef, useState } from 'https://esm.sh/react@19.3.1'
+import { Canvas, useFrame } from 'https://esm.sh/@react-three/fiber@9.8.2?deps=react@19.3.1,react-dom@19.3.1,three@0.185.1'
+import htm from 'https://esm.sh/htm@3.1.1'
 
 const html = htm.bind(React.createElement)
 
@@ -112,14 +122,13 @@ function Box(props) {
   </mesh>`
 }
 
-ReactDOM.render(
+createRoot(document.getElementById('root')).render(
   html` <${Canvas}>
     <ambientLight />
     <pointLight position=${[10, 10, 10]} />
     <${Box} position=${[-1.2, 0, 0]} />
     <${Box} position=${[1.2, 0, 0]} />
   <//>`,
-  document.getElementById('root'),
 )
 ```
 
