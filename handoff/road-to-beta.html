@@ -1,0 +1,308 @@
+<title>Road to Beta</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column, summary strip, then "needs you", then ledgers. Dense tables, state shown as pills. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #171c24; --muted: #5d6675; --line: #dfe3ea;
+  --accent: #2456d6;
+  --ok: #17794a; --ok-bg: #e3f4ea;
+  --warn: #8a5a00; --warn-bg: #fbefd2;
+  --bad: #a3271f; --bad-bg: #fbe4e1;
+  --info: #2456d6; --info-bg: #e4ebfb;
+  --idle: #4f5868; --idle-bg: #e9ecf1;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11141a; --surface: #191d25; --fg: #e8ebf0; --muted: #98a1b0; --line: #2b313c;
+  --accent: #86a6ff;
+  --ok: #6fd39c; --ok-bg: #16301f; --warn: #f0c060; --warn-bg: #3a2c0c; --bad: #ff9a90; --bad-bg: #3d1a17;
+  --info: #9db6ff; --info-bg: #1b2647; --idle: #b3bbc8; --idle-bg: #272c36; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11141a; --surface: #191d25; --fg: #e8ebf0; --muted: #98a1b0; --line: #2b313c;
+  --accent: #86a6ff;
+  --ok: #6fd39c; --ok-bg: #16301f; --warn: #f0c060; --warn-bg: #3a2c0c; --bad: #ff9a90; --bad-bg: #3d1a17;
+  --info: #9db6ff; --info-bg: #1b2647; --idle: #b3bbc8; --idle-bg: #272c36; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; }
+.wrap { max-width: 1020px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1 { font-family: var(--display); font-size: 28px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+h2 { font-family: var(--display); font-size: 18px; font-weight: 600; margin: 0 0 10px; text-wrap: balance; }
+h3 { font-size: 13px; font-weight: 600; margin: 18px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+p { margin: 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code { font-family: var(--mono); font-size: 12.5px; }
+.sub { color: var(--muted); margin-top: 4px; }
+header .row { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; }
+.stamp { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.strip div { background: var(--surface); padding: 12px 14px; min-width: 0; }
+.strip b { display: block; font-family: var(--display); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.strip span { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 620px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.need { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 8px; padding: 16px 18px; }
+.need ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.need li b { font-weight: 600; }
+.need .why { color: var(--muted); display: block; }
+
+section > .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n { white-space: nowrap; font-family: var(--mono); font-size: 12.5px; }
+td.s { white-space: nowrap; }
+.note { color: var(--muted); }
+
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.ok { color: var(--ok); background: var(--ok-bg); }
+.warn { color: var(--warn); background: var(--warn-bg); }
+.bad { color: var(--bad); background: var(--bad-bg); }
+.info { color: var(--info); background: var(--info-bg); }
+.idle { color: var(--idle); background: var(--idle-bg); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 12.5px; }
+.check { list-style: none; margin: 0; padding: 4px 18px 12px; display: flex; flex-direction: column; gap: 6px; }
+.check li { display: grid; grid-template-columns: 22px minmax(0, 1fr); }
+.check li::before { content: "☐"; color: var(--muted); }
+.check li.done::before { content: "☑"; color: var(--ok); }
+.check li.wip::before { content: "◐"; color: var(--info); }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.cols .card h3 { margin: 14px 18px 4px; }
+.plain { margin: 0; padding: 12px 18px 14px 36px; display: flex; flex-direction: column; gap: 6px; }
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="row">
+    <h1>Road to Beta</h1>
+    <span class="stamp" id="stamp">Updated 6 Dec 2026 · r3f 10.0.0-beta.1 released · drei 11.0.0-beta.1 next</span>
+  </div>
+  <p class="sub">Single status page for the r3f v10 and drei v11 betas. Chat is for discussion; this page is the record.</p>
+</header>
+
+<div class="strip" id="summary">
+  <div><b>35</b><span>PRs merged, 38 closed</span></div>
+  <div><b>0</b><span>r3f PRs waiting on you</span></div>
+  <div><b>1</b><span>agent running (drei ports)</span></div>
+  <div><b>9</b><span>PRs held for your review</span></div>
+</div>
+
+<section class="need" id="needs-you">
+  <h2>Needs you</h2>
+  <ol>
+    <li><b>Text-on-glyph draft <a href="https://github.com/pmndrs/drei/pull/2927">drei #2927</a>: direction confirmed 7 Dec, held as a draft while glyph moves.</b>
+      <span class="why">You confirmed glyph is the WebGPU path (troika stays on <code>/legacy</code>) and that the beta is not going out right now. The PR is complete and stays a draft until glyph settles; then it needs the pin moved off the canary and a re-test. Still open for you: whether <code>font</code> is required on WebGPU. Findings as of 7 Dec follow.</span>
+      <span class="why" style="display:none">
+      <span class="why">Finished 7 Dec, CI green, mergeable. It works on both WebGPURenderer backends, but three findings need your call: glyph does not draw on classic <code>WebGLRenderer</code>, so <code>/legacy</code> keeps troika and root gets glyph; fonts baked in the browser (any <code>.ttf</code>/<code>.otf</code> URL and the default font) fail in Vite production builds, only pre-baked <code>.font.glb</code> work; and the only installable glyph is a canary, because 0.1.0 caps React below 19.3. Cost: about 550 kB minified of glyph in a bundle that uses <code>Text</code>, loaded lazily. The main question is whether this ships in beta.1 or beta.1 goes out with Text WebGL-only.</span></li>
+    <li style="display:none"><b>Superseded</b>
+      <span class="why">An overnight session started 7 Dec is converting <code>Text</code> to <code>@pmndrs/glyph</code> on branch <code>claude/v11-text-glyph</code>: <a href="https://claude.ai/code/session_01TPVyCmgx9Wpn2RN8MYEHCr">session</a>. It will open a draft PR against <code>v11-working</code> with a prop-parity table, bundle cost and the decisions for you to confirm; if glyph turns out unsuitable it will write that up instead. Things it was told to check: glyph's <code>react &lt;19.3</code> peer against drei's <code>&lt;19.4</code>, and its typegpu peers. The drei beta waits for this.</span></li>
+    <li><b>Go-ahead to publish drei 11.0.0-beta.1 (after Text lands).</b>
+      <span class="why">After Text: move the <code>beta</code> branch (last touched 2022) to <code>v11-working</code>, a force-push that publishes to npm. I will not do it without your word.</span></li>
+    <li><b>A look on real GPU hardware (optional before beta, wanted before stable).</b>
+      <span class="why">I ran the story suite on a software WebGPU backend (below). Hardware and driver behaviour is still unchecked: TransformControls gizmo, Outlines <code>screenspace</code>, SpotLight with <code>useDepthBuffer</code>, ContactShadows away from the origin.</span></li>
+  </ol>
+  <p class="sub" style="margin-top:12px"><b>Parked by you:</b> r3f beta.2, including <a href="https://github.com/pmndrs/react-three-fiber/pull/4079">#4079</a> (<code>useGLTF</code> in core). It stays open and untouched until drei beta.1 and the rest are aligned. #4062 and #3956 wait with it.</p>
+  <p class="sub"><b>Deferred to close-up:</b> activating the r3f release-branch ruleset (<code>alpha</code>, <code>beta</code>, <code>rc</code>). It stays off while work is still being pushed.</p>
+  <p class="sub"><b>Not verified anywhere yet:</b> anything on a real WebGPU device. All browser checks so far ran on the WebGL2 fallback in headless Chromium.</p>
+</section>
+
+<section id="streams">
+  <h2>Where things stand</h2>
+  <div class="card scroll">
+  <table>
+    <tr><th>Repo</th><th>Item</th><th>State</th><th>Detail</th></tr>
+    <tr><td>r3f</td><td>10.0.0-beta.1</td><td class="s"><span class="pill ok">Released</span></td><td>On npm under <code>beta</code> since 5 Dec (fiber, tsl, test-renderer; eslint-plugin 1.0.0-beta.1), with a GitHub release. Nine issues remain open; none blocks 10.0.</td></tr>
+    <tr><td>r3f</td><td>9.8.3 from <code>master</code></td><td class="s"><span class="pill idle">Queued</span></td><td>The four fixes from #4072 are merged but unreleased. #4080 was ported to <code>v10</code> instead (#4081, merged); #4056 (native multi-touch) is closed and tracked as pmndrs/native#15.</td></tr>
+    <tr><td>r3f</td><td>beta.2 (<code>useGLTF</code>, #4079)</td><td class="s"><span class="pill idle">Parked</span></td><td>Working and tested, PR open. Parked at your request until the drei beta is out.</td></tr>
+    <tr><td>scheduler</td><td>0.3.1</td><td class="s"><span class="pill ok">Released</span></td><td>Unmounted-root leak fix; r3f beta.1 requires it.</td></tr>
+    <tr><td>drei</td><td>CI on the v11 line</td><td class="s"><span class="pill ok">Fixed</span></td><td>Vercel deploys again (Yarn committed as <code>.cjs</code>, Corepack variable removed). Lint, typechecks, bundle check and story tests pass on r3f beta.1.</td></tr>
+    <tr><td>drei</td><td>Merged on <code>v11-working</code>, not yet published</td><td class="s"><span class="pill info">Unreleased</span></td><td>#2909 render state, #2910 eight contributor fixes, #2911 <code>maath</code> → <code>math</code>, #2916 Html transform, Outlines, r3f beta.1. npm <code>alpha</code> is still 11.0.0-alpha.8.</td></tr>
+    <tr><td>drei</td><td>Open <code>master</code> PRs → v11</td><td class="s"><span class="pill ok">Done</span></td><td><a href="https://github.com/pmndrs/drei/pull/2917">#2917</a> merged. All 15 contributor PRs closed with a pointer and credit; five issues closed. Open drei PRs now: #2907, #2266 (being ported), draft #2915.</td></tr>
+    <tr><td>drei</td><td>WebGPU backend pass</td><td class="s"><span class="pill ok">Done</span></td><td>Full story suite in strict mode on Chromium's WebGPU over software Vulkan, three 0.187: <b>239 of 243 pass, no shader or validation errors</b>. The four failures are the RenderTexture / RenderCubeTexture "Render state" probe stories: their pixel readback aborts inside Storybook only (the same readback works in the browser tests); unexplained. Also seen: an r3f renderer-dispose error at teardown (<code>Invalid unregisterToken</code>) on some stories.</td></tr>
+    <tr><td>drei</td><td>View on WebGPU (#2821)</td><td class="s"><span class="pill ok">Verified, closed</span></td><td>Correct on both the WebGPU backend and WebGPURenderer's WebGL2 fallback: each view keeps its own region and background. Checked by driving the renderer with View's exact sequence and reading the canvas, not through the component's DOM tracking. (An earlier wrong-colour result came from a probe that left out the scene background; View always has one when it clears.)</td></tr>
+    <tr><td>drei</td><td>Stub policy (#2803)</td><td class="s"><span class="pill ok">Code done</span></td><td>#2919, #2907 and #2922 merged. View (#2821) is verified and closed; Text (#2588) is the one open decision.</td></tr>
+    <tr><td>drei</td><td>Raycaster</td><td class="s"><span class="pill ok">Done</span></td><td><a href="https://github.com/pmndrs/drei/pull/2920">#2920</a> merged; #2266 and issue #2681 closed. 53 issues open.</td></tr>
+    <tr><td>drei</td><td>three 0.187, Points</td><td class="s"><span class="pill ok">Merged</span></td><td>#2921 (develop on three 0.187) and #2907 (Points and PointMaterial on WebGPU) merged by you.</td></tr>
+    <tr><td>drei</td><td>Issue triage</td><td class="s"><span class="pill ok">Done</span></td><td>85 open issues checked against <code>v11-working</code>; 20 closed with evidence (12 fixed, 7 done, 1 belongs to r3f native), leaving 65. 31 closed in all, leaving 54. Five small bugs from the triage were fixed in <a href="https://github.com/pmndrs/drei/pull/2918">#2918</a> and closed. 53 are sorted as after-beta.</td></tr>
+    <tr><td>drei</td><td>Beta decisions still open</td><td class="s"><span class="pill warn">Needs you, soon</span></td><td><b>Text</b> has no WebGPU version (#2588): ship beta.1 with it documented as legacy-only, or wait for <code>@pmndrs/glyph</code>. <b>Docs generator</b> skips <code>legacy</code> and <code>webgpu</code> (#2812): pick a page model or defer. <b>Splat</b>: mark won't-port with a runtime error. I'll bring these with a recommendation alongside the stub-policy work.</td></tr>
+    <tr><td>drei</td><td>11.0.0-beta.1</td><td class="s"><span class="pill idle">After the above</span></td><td>No alpha.9: straight to beta. Reset the stale <code>beta</code> branch, publish.</td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="held">
+  <h2>Held for your review</h2>
+  <p class="sub" style="margin-bottom:10px">PRs that change what users see or what they install, or that looked wrong on inspection. Nothing here merges or closes without you.</p>
+  <div class="card scroll"><table>
+    <tr><th>PR</th><th>Repo</th><th>What changes for users</th><th>My read</th></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/drei/pull/2907">#2907</a></td><td>drei v11</td><td>Breaking: <code>&lt;Points&gt;</code> becomes sprite-based on WebGPU; ref and prop types change; root <code>&lt;Points&gt;</code> throws under a WebGL canvas.</td><td class="note">Yours to review. Unavoidable design in three r185, but it mutates user materials every frame.</td></tr>
+  </table></div>
+  <h3>Behaviour changes already on integration branches</h3>
+  <div class="card scroll"><table>
+    <tr><th>PR</th><th>Repo</th><th>What changes for users</th><th>Status</th></tr>
+    <tr><td class="n">#4049</td><td>r3f v10</td><td>Bare <code>&lt;pMREMGenerator /&gt;</code> is no longer a JSX intrinsic.</td><td class="note">You approved. Documented as breaking.</td></tr>
+    <tr><td class="n">#4068</td><td>r3f v10</td><td><code>useLoader</code> throws when the cache-key count differs from the URL count.</td><td class="note">Was a silent bug before. drei is unaffected.</td></tr>
+    <tr><td class="n">#4057</td><td>r3f master</td><td>Native <code>clientWidth</code>/<code>clientHeight</code> switch to points; apps that compensated will see faster controls.</td><td class="note">Say if you'd rather hold it with the native work.</td></tr>
+    <tr><td class="n">render-state rewrite</td><td>drei v11</td><td>ContactShadows stops forcing <code>visible</code>; on WebGPU the canvas clear colour is no longer left white.</td><td class="note">Both are bug fixes with visible effect.</td></tr>
+    <tr><td class="n"><code>/webgpu</code> removal</td><td>r3f v10</td><td>The deprecated <code>@react-three/fiber/webgpu</code> entry is removed.</td><td class="note">Planned for beta; eslint rule auto-migrates.</td></tr>
+  </table></div>
+  <p class="sub">The eight held <code>master</code> PRs were decided on 6 Dec; their outcomes are in the ledger under "drei · master".</p>
+</section>
+
+<section id="prs">
+  <h2>Pull request ledger</h2>
+  <p class="legend">
+    <span><span class="pill ok">Merged</span> on GitHub</span>
+    <span><span class="pill info">Integrated</span> merged into a local branch with our edits</span>
+    <span><span class="pill warn">Needs you</span></span>
+    <span><span class="pill idle">Queued / Hold</span></span>
+    <span><span class="pill bad">Close / Reject</span> not done yet unless marked</span>
+  </p>
+
+  <h3>r3f · v10</h3>
+  <div class="card scroll"><table>
+    <tr><th>PR</th><th>What</th><th>Status</th><th>Note</th></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4065">#4065</a></td><td>URL in <code>useLoader</code> errors</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">Edit: keep original error as <code>cause</code>, readable message for texture failures.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4068">#4068</a></td><td>Reject mismatched loader cache keys</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">Safe for drei: no caller passes keys.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4055">#4055</a></td><td><code>dblclick</code> pointer resolution</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">Not tested in a real Chrome.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4049">#4049</a></td><td>Drop <code>pMREMGenerator</code> JSX intrinsic</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">You approved the type change. Edit: exclusion defined once.</td></tr>
+  </table></div>
+
+  <h3>r3f · master (v9)</h3>
+  <div class="card scroll"><table>
+    <tr><th>PR</th><th>What</th><th>Status</th><th>Note</th></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4047">#4047</a></td><td>Keep a foreign event target</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">Ported to <code>v10</code> locally.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4061">#4061</a></td><td>Readme link</td><td class="s"><span class="pill ok">Merged</span></td><td class="note"></td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4052">#4052</a></td><td>Frame loop root retention</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">Flaky GC tests dropped. Not applicable to <code>v10</code>.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4058">#4058</a></td><td>Single-commit unmount (dev leak)</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">Test replaced, error handling fixed. <code>v10</code> port pending.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4035">#4035</a></td><td>Sibling order on reconstruct</td><td class="s"><span class="pill ok">Merged</span></td><td class="note"><code>v10</code> port pending.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4057">#4057</a></td><td>Native client size in points</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">pmndrs/native port after beta.1.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/react-three-fiber/pull/4056">#4056</a></td><td>Native multi-touch</td><td class="s"><span class="pill bad">Closed, moved</span></td><td class="note">Written up as <a href="https://github.com/pmndrs/native/issues/15">pmndrs/native#15</a> with the author credited and the double-dispatch caveat.</td></tr>
+  </table></div>
+
+  <h3>drei · v11-working</h3>
+  <div class="card scroll"><table>
+    <tr><th>PR</th><th>What</th><th>Status</th><th>Note</th></tr>
+    <tr><td class="n">#2906 #2873 #2763 #2879</td><td>MTM import, FaceLandmarker, GizmoHelper, legacy story guards</td><td class="s"><span class="pill ok">Landed in #2910</span></td><td class="note">Accepted as written.</td></tr>
+    <tr><td class="n">#2895 #2894 #2860 #2866</td><td>Html teardown, docs guard, gainmap, Playwright</td><td class="s"><span class="pill ok">Landed in #2910</span></td><td class="note">Bespoke test setups folded in or dropped.</td></tr>
+    <tr><td class="n">#2898 #2893</td><td>Line disposal</td><td class="s"><span class="pill ok">Landed in #2910</span></td><td class="note">About six lines, both authors credited.</td></tr>
+    <tr><td class="n">#2883 #2886 #2887 #2888 #2890 #2891 #2892</td><td>Render-state cluster</td><td class="s"><span class="pill ok">Closed, fixed by #2909</span></td><td class="note">One PR with a shared helper. Caustics regression and RenderTexture design corrected.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/drei/pull/2907">#2907</a></td><td>Points on WebGPU</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">Reviewed and merged by you.</td></tr>
+    <tr><td class="n">#2865 #2848 #2832 #2830</td><td>Superseded</td><td class="s"><span class="pill bad">Closed</span></td><td class="note">Each with an explanation.</td></tr>
+    <tr><td class="n"><a href="https://github.com/pmndrs/drei/pull/2874">#2874</a></td><td><code>maath</code> → <code>math</code></td><td class="s"><span class="pill warn">Held for you</span></td><td class="note"><a href="https://github.com/pmndrs/drei/pull/2911">PR #2911</a> open. The port matches <code>maath</code> line by line; values differ by at most about 1.2e-3 of the distance at normal frame rates and settling can be one frame earlier. Gaps filed upstream as <a href="https://github.com/pmndrs/math/issues/94">pmndrs/math#94</a>. <b>Merged by you</b>; #2874 closed with a pointer. Every entry grows about 1% (1.1 kB gzipped).</td></tr>
+  </table></div>
+  <p class="sub">drei only allows squash merges, so the integrated work lands as one squashed PR with <code>Co-authored-by</code> credit, and the contributor PRs are closed with a pointer to it.</p>
+
+  <h3>drei · master (v10)</h3>
+  <div class="card scroll"><table>
+    <tr><th>PR</th><th>What</th><th>Status</th><th>Note</th></tr>
+    <tr><td class="n">#2902 #2872 #2747 #2715 #2769 #2762</td><td>Docs fixes</td><td class="s"><span class="pill ok">Merged</span></td><td class="note">Squashed as <code>docs:</code>, no release triggered.</td></tr>
+    <tr><td class="n">#2896 #2758 #2757 #2756 #2751 #2696 #2750 #2912 #2900 #2726 #2748 #2849 #2749 #2752 #2882</td><td>Fixes, two behaviour changes, stories, links</td><td class="s"><span class="pill ok">Landed in #2917</span></td><td class="note">Closed with a pointer and credit. #2748 and #2849 carry only the sound part.</td></tr>
+    <tr><td class="n">#2710</td><td>Storybook <code>pauseAt</code></td><td class="s"><span class="pill bad">Closed 6 Dec</span></td><td class="note">Nothing to apply on v11.</td></tr>
+    <tr><td class="n">#2714 #2755 #2767</td><td>Video cleanup, async Preload, PivotControls</td><td class="s"><span class="pill bad">Closed 6 Dec</span></td><td class="note">Each with the reason and an invitation to retry on <code>v11-working</code>.</td></tr>
+    <tr><td class="n">#2850 #2852 #2853 #2858</td><td>Dependabot</td><td class="s"><span class="pill bad">Closed 6 Dec</span></td><td class="note">v11 has its own dependency set.</td></tr>
+    <tr><td class="n">#2266</td><td>Raycaster draft (2024)</td><td class="s"><span class="pill ok">Landed in #2920</span></td><td class="note">Finished on v11 with the author credited; closed.</td></tr>
+    <tr><td class="n">#2915</td><td>Draft</td><td class="s"><span class="pill idle">Left open</span></td><td class="note"></td></tr>
+    <tr><td class="n">#2742 #2698 #2754</td><td>HtmlTexture, React Compiler, StatsGl</td><td class="s"><span class="pill bad">Closed</span></td><td class="note">Closed 5 Dec, each with a note.</td></tr>
+    <tr><td class="n">#2703 #2746 #2591 #2303</td><td>Duplicates and stale drafts</td><td class="s"><span class="pill bad">Closed</span></td><td class="note"></td></tr>
+    <tr><td class="n">#2870 #2859 #2857 #2856 #2855 #2851</td><td>Dependabot majors / peer-floor bumps</td><td class="s"><span class="pill bad">Closed</span></td><td class="note"></td></tr>
+  </table></div>
+</section>
+
+<section id="plan">
+  <h2>Beta checklist</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>r3f 10.0.0-beta.1</h3>
+      <ul class="check">
+        <li class="done">Validate and review all 11 open PRs</li>
+        <li class="done">Land the four <code>v10</code> contributor fixes (<a href="https://github.com/pmndrs/react-three-fiber/pull/4071">#4071</a>, merged)</li>
+        <li class="wip">Land the <code>master</code> fixes (<a href="https://github.com/pmndrs/react-three-fiber/pull/4072">#4072</a>, merged); 9.8.3 still to cut</li>
+        <li class="done">Port #4047, #4035, #4058 to <code>v10</code> (<a href="https://github.com/pmndrs/react-three-fiber/pull/4073">#4073</a>, merged)</li>
+        <li class="done">Fix #4063 mount delay (<a href="https://github.com/pmndrs/react-three-fiber/pull/4075">#4075</a>, merged)</li>
+        <li class="done">Remove deprecated <code>/webgpu</code> entries, migrate demos (<a href="https://github.com/pmndrs/react-three-fiber/pull/4074">#4074</a>, merged)</li>
+        <li class="done">Release automation for <code>beta</code> (<a href="https://github.com/pmndrs/react-three-fiber/pull/4069">#4069</a>, merged)</li>
+        <li class="done">Coverage on the three stable files (<a href="https://github.com/pmndrs/react-three-fiber/pull/4070">#4070</a>, merged)</li>
+        <li class="done">Typecheck fix on <code>v10</code> (<a href="https://github.com/pmndrs/react-three-fiber/pull/4076">#4076</a>, merged)</li>
+        <li class="done">Fix pointer-map growth in <code>events.ts</code> (in #4073)</li>
+        <li class="done">Scheduler leak: 0.3.1 published; bump is in #4077</li>
+        <li class="done">Browser harness (#3798): the two existing smoke tests accepted</li>
+        <li class="done">#4062 tree-shaking opt-out: not beta.1; measure during beta, decide before rc</li>
+        <li class="done">Relabel 10.1 feature issues, close finished ones (9 closed, 9 open)</li>
+        <li class="done">Drei-based demos load clean in headless Chromium (WebGL2 fallback; real WebGPU not checked)</li>
+        <li class="done">Version bump and changelog (<a href="https://github.com/pmndrs/react-three-fiber/pull/4077">#4077</a>, merged)</li>
+        <li class="done">Push <code>v10</code> to <code>beta</code>: published to npm on 5 Dec</li>
+        <li class="done">GitHub release <code>v10.0.0-beta.1</code> created by hand; job fix <a href="https://github.com/pmndrs/react-three-fiber/pull/4078">#4078</a> merged</li>
+        <li>beta.2: <code>useGLTF</code> in core (<a href="https://github.com/pmndrs/react-three-fiber/pull/4079">#4079</a>), parked until drei beta.1 is out</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>drei 11.0.0-beta.1</h3>
+      <ul class="check">
+        <li class="done">Validate and review the 20 <code>v11-working</code> PRs</li>
+        <li class="done">Triage the 42 <code>master</code> PRs</li>
+        <li class="done">Cut alpha.8 (published)</li>
+        <li class="done">Land the eight accepted contributor fixes (<a href="https://github.com/pmndrs/drei/pull/2910">#2910</a>, merged)</li>
+        <li class="done"><code>maath</code> → <code>math</code> (<a href="https://github.com/pmndrs/drei/pull/2911">#2911</a>, merged)</li>
+        <li class="wip">Chromatic render failures: scanned all 233 stories built against <code>dist</code>; 15 log errors. One fixed (stale Draco decoder), 4 need a camera or screen, 3 are blocked video URLs, 7 are GLSL materials on WebGPU, 1 is <code>LineLoop</code></li>
+        <li class="done">Vercel build fixed: Yarn committed as a <code>.cjs</code> release and the Corepack variable removed; the deployment on <code>v11-working</code> is green for the first time since October</li>
+        <li class="done">Develop against r3f beta.1; #2913 (Html transform) and #2914 (Outlines) landed in <a href="https://github.com/pmndrs/drei/pull/2916">#2916</a>, merged. Issue #2783 closed</li>
+        <li class="done">Render-state rewrite (<a href="https://github.com/pmndrs/drei/pull/2909">#2909</a>, merged). Issues #2876 and #2884 closed.</li>
+        <li class="done">Line disposal rewrite (<a href="https://github.com/pmndrs/drei/pull/2910">#2910</a>, merged)</li>
+        <li class="done">Port the approved <code>master</code> PRs into v11 (<a href="https://github.com/pmndrs/drei/pull/2917">#2917</a>, merged)</li>
+        <li class="done">Six bug fixes incl. the missing TransformControls gizmo (<a href="https://github.com/pmndrs/drei/pull/2918">#2918</a>, merged; five issues closed)</li>
+                <li class="done">Story suite on a WebGPU backend (software Vulkan): 239/243, no shader errors</li>
+        <li>Look on real GPU hardware</li>
+        <li class="wip">Stub policy (#2803): #2919, #2907, #2922 merged; View and Text tracked separately</li>
+        <li>Verify Hud, View, RenderTexture, Fisheye, useDepthBuffer on WebGPU</li>
+        <li class="done"><code>state.gl</code> → <code>state.renderer</code> (#2871, shipped in alpha.8, closed)</li>
+        <li class="done">Issue sweep: 85 triaged, 20 closed</li>
+        <li class="wip">Text on <code>@pmndrs/glyph</code> (#2588): draft <a href="https://github.com/pmndrs/drei/pull/2927">#2927</a> ready, waiting on your decisions</li>
+        <li class="done">Triage snapshot of the 52 open issues published as <a href="https://github.com/pmndrs/drei/issues/2926">#2926</a></li>
+        <li>Dependabot policy on <code>master</code></li>
+        <li class="done">Bump r3f peer to beta.1 (<a href="https://github.com/pmndrs/drei/pull/2925">#2925</a>, merged)</li>
+        <li>Reset the stale <code>beta</code> branch and publish (needs your go-ahead)</li>
+        <li>At close-up: activate the r3f release-branch ruleset</li>
+      </ul>
+      <h3>Launch and after</h3>
+      <ul class="check">
+        <li>Beta demo page</li>
+        <li>Twitter post (I draft, you post)</li>
+        <li>pmndrs/native: port #4057; multi-touch is <a href="https://github.com/pmndrs/native/issues/15">native#15</a> (from #4056)</li>
+        <li>Update pmndrs/examples, then react-three-examples</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="decided">
+  <h2>Decided</h2>
+  <div class="card">
+    <ul class="plain">
+      <li>Remove <code>&lt;pMREMGenerator /&gt;</code> as a JSX intrinsic (#4049).</li>
+      <li>#3797 coverage stays a beta gate; the two existing smoke tests are enough for #3798.</li>
+      <li>r3f prereleases publish from CI, not a laptop.</li>
+      <li>Cut drei alpha.8 on r3f alpha.6.</li>
+      <li>Native work waits until r3f beta.1 is ready.</li>
+      <li>Where a contributor PR fails review, we rewrite it and credit the author; we don't force it in.</li>
+      <li>The seven render-state PRs, Line disposal and #4056 are rewritten by us.</li>
+      <li>#2907 (Points on WebGPU) goes to your own review, later.</li>
+      <li>Behaviour-changing and flawed PRs are grouped and held for your review.</li>
+      <li>I may push to any branch needed, including drei <code>alpha</code>.</li>
+      <li>Merges need a "useful and secure" review first. All 73 PRs triaged so far had no security findings.</li>
+    </ul>
+  </div>
+</section>
+
+</div>
