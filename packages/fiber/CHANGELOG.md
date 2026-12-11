@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+- `onPointerOut` and `onPointerLeave` fire when a pointer leaves the canvas straight from an object; only pointer 0, the mouse in Firefox, got them.
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).
 
 ## 10.0.0-beta.1
