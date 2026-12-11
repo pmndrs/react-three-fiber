@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).
+- `onDoubleClick` and the second `onClick` fire after a double tap on iOS, where the second `click` names the mouse, a pointer that never pressed (#4053).
 
 ## 10.0.0-beta.1
 

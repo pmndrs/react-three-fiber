@@ -10,6 +10,8 @@ This changelog tracks changes during the v10 alpha and beta period. For the full
 
 - **A capturing parent is called once per event.** When a `group` captured the pointer and the pointer moved over one of its children, the group's handler ran twice: once with the fresh hit, then with the intersection stored at capture time, so the second `onPointerMove` reported the `pointerdown` point. A captured intersection is now only added for targets no fresh hit already reaches (#4080, #2248).
   **Files changed:** `packages/fiber/src/core/events.ts`, `packages/fiber/tests/events.test.tsx`
+- **`onDoubleClick` fires after a double tap on iOS.** Safari on iOS gives each touch its own pointer, but names the mouse (pointer 1) in the second `click` of a double tap. That pointer never pressed, so the `click` and the `dblclick` that follows it read an empty press and skipped their handlers. A click-type event now belongs to the pointer it names only when that pointer went up; otherwise it reads the pointer that pressed or clicked last, as a `dblclick` without a `pointerId` already did (#4053).
+  **Files changed:** `packages/fiber/src/core/events.ts`, `packages/fiber/tests/events.test.tsx`
 
 ---
 
