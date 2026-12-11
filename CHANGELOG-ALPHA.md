@@ -8,6 +8,8 @@ This changelog tracks changes during the v10 alpha and beta period. For the full
 
 ### Bug Fixes
 
+- **A pointer that leaves the canvas ends its hover.** `pointerleave` ended the hover of pointer 0 only, the mouse in Firefox. The mouse in Chrome and Safari (pointer 1), a pen or a touch that left the canvas straight from an object kept hovering it, with no `onPointerOut` or `onPointerLeave`. Now the pointer that leaves ends its hover, and its move still waiting for the frame is dropped so it cannot hover again.
+  **Files changed:** `packages/fiber/src/core/events.ts`, `packages/fiber/tests/events.test.tsx`
 - **A capturing parent is called once per event.** When a `group` captured the pointer and the pointer moved over one of its children, the group's handler ran twice: once with the fresh hit, then with the intersection stored at capture time, so the second `onPointerMove` reported the `pointerdown` point. A captured intersection is now only added for targets no fresh hit already reaches (#4080, #2248).
   **Files changed:** `packages/fiber/src/core/events.ts`, `packages/fiber/tests/events.test.tsx`
 

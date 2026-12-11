@@ -567,7 +567,13 @@ export function createEvents(store: RootStore) {
     switch (name) {
       case 'onPointerLeave':
       case 'onDragLeave':
-        return () => cancelPointer([]) // Global cancel of these events
+        return (event: DomEvent) => {
+          const { internal } = store.getState()
+          const pointerId = getPointerId(event)
+          // A move still waiting for the frame would hover again where the pointer left
+          internal.pointerDirty.delete(pointerId)
+          cancelPointer([], pointerId)
+        }
       case 'onPointerCancel':
         return (event: DomEvent) => {
           const pointerId = getPointerId(event)

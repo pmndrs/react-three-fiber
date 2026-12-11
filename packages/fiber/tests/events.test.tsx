@@ -1446,6 +1446,97 @@ describe('events', () => {
         expect([...pointerMap.keys()].sort()).toEqual([1, 10])
       })
     })
+
+    describe('pointerleave', () => {
+      const at = { clientX: 577, clientY: 480, offsetX: 577, offsetY: 480 }
+
+      async function renderMesh(handlers: Record<string, any>) {
+        let state!: RootState
+        await act(async () => {
+          render(
+            <Canvas onCreated={(created) => (state = created)}>
+              <mesh {...handlers}>
+                <boxGeometry args={[2, 2]} />
+                <meshBasicMaterial />
+              </mesh>
+            </Canvas>,
+          )
+        })
+        return state.internal.pointerMap
+      }
+
+      const fire = (type: string, pointerId: number, pointerType: string) =>
+        fireEvent(getContainer(), createPointerEvent(type, { pointerId, pointerType, ...at }))
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+
+      it.each([
+        [0, 'Firefox'],
+        [1, 'Chrome'],
+      ])('ends the hover of the mouse as pointer %i (%s)', async (pointerId) => {
+        const handleOut = vi.fn()
+        await renderMesh({ onPointerOut: handleOut })
+
+        await act(async () => {
+          fire('pointermove', pointerId, 'mouse')
+          await nextFrame()
+        })
+        await act(async () => fire('pointerleave', pointerId, 'mouse'))
+
+        expect(handleOut).toHaveBeenCalledTimes(1)
+      })
+
+      it('keeps the hover of other pointers', async () => {
+        const handleOut = vi.fn()
+        const pointerMap = await renderMesh({ onPointerOut: handleOut })
+
+        await act(async () => {
+          fire('pointermove', 1, 'mouse')
+          fire('pointerdown', 10, 'touch')
+          fire('pointermove', 10, 'touch')
+          await nextFrame()
+        })
+        await act(async () => {
+          fire('pointerup', 10, 'touch')
+          fire('pointerleave', 10, 'touch')
+        })
+
+        expect(handleOut).toHaveBeenCalledTimes(1)
+        expect(pointerMap.get(1)?.hovered.size).toBe(1)
+      })
+
+      it('drops a move still waiting for the frame', async () => {
+        const handleOver = vi.fn()
+        const pointerMap = await renderMesh({ onPointerOver: handleOver })
+
+        await act(async () => {
+          fire('pointermove', 1, 'mouse')
+          await nextFrame()
+        })
+        await act(async () => {
+          fire('pointermove', 1, 'mouse')
+          fire('pointerleave', 1, 'mouse')
+          await nextFrame()
+        })
+
+        expect(handleOver).toHaveBeenCalledTimes(1)
+        expect(pointerMap.get(1)?.hovered.size).toBe(0)
+      })
+
+      it('keeps the press for the click after a tap', async () => {
+        const handleClick = vi.fn()
+        await renderMesh({ onClick: handleClick })
+
+        // Browsers send pointerleave after a touch lifts, before its click
+        await act(async () => {
+          fire('pointerdown', 10, 'touch')
+          fire('pointerup', 10, 'touch')
+          fire('pointerleave', 10, 'touch')
+          fire('click', 10, 'touch')
+        })
+
+        expect(handleClick).toHaveBeenCalledTimes(1)
+      })
+    })
   })
 
   //* Connect Null Guard Tests ==============================
