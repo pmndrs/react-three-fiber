@@ -611,10 +611,10 @@ export function createEvents(store: RootStore) {
       const isPointerUp = name === 'onPointerUp'
       const isWheel = name === 'onWheel'
 
-      // A MouseEvent `dblclick` (or older `click` / `contextmenu`) has no `pointerId`: use the last pointer (#4053)
-      const pointerId = isClickEvent && !('pointerId' in event) ? lastPointerId : getPointerId(event)
-      // `dblclick` follows the `click`, which names its pointer, rather than the last `pointerdown`
-      if (isPointerDown || (isClickEvent && 'pointerId' in event)) lastPointerId = pointerId
+      // WebKit names the mouse (1) in a double tap's second click, so trust only a pointer that went up (#4053)
+      const namesReleasedPointer = 'pointerId' in event && releasedPointers.has(event.pointerId)
+      const pointerId = isClickEvent && !namesReleasedPointer ? lastPointerId : getPointerId(event)
+      if (isPointerDown || isClickEvent) lastPointerId = pointerId
 
       // Frame-timed raycasting: defer pointer move if enabled and frameloop is 'always'
       // When frameloop is 'demand' or 'never', we must process immediately since the loop may not run

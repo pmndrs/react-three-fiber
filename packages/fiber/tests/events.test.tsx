@@ -1059,6 +1059,24 @@ describe('events', () => {
       expect(handleDoubleClick).toHaveBeenCalledTimes(1)
     })
 
+    it('reads the last press when a click names a pointer that never went up (iOS double tap)', async () => {
+      const handleClick = vi.fn()
+      const handleDoubleClick = vi.fn()
+      await renderMesh({ onClick: handleClick, onDoubleClick: handleDoubleClick })
+
+      // Safari on iOS: each touch is a new pointer, but the second click names the mouse (1), which never pressed
+      await act(async () => {
+        press(2)
+        fireEvent(getContainer(), createPointerEvent('pointerdown', { pointerId: 3, ...at }))
+        fireEvent(getContainer(), createPointerEvent('pointerup', { pointerId: 3, ...at }))
+        fireEvent(getContainer(), createPointerEvent('click', { pointerId: 1, ...at }))
+        fireEvent(getContainer(), createMouseEvent('dblclick', at))
+      })
+
+      expect(handleClick).toHaveBeenCalledTimes(2)
+      expect(handleDoubleClick).toHaveBeenCalledTimes(1)
+    })
+
     it('measures delta from the press of the pointer it reads', async () => {
       const handleDoubleClick = vi.fn()
       await renderMesh({ onDoubleClick: handleDoubleClick })
