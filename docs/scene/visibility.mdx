@@ -56,7 +56,7 @@ function OcclusionAwareObject() {
 }
 ```
 
-When you attach `onOccluded` (or `onVisible`), R3F automatically sets `occlusionTest = true` on the object and enables the occlusion system for the canvas. On a WebGL renderer a one-time warning is logged and the occlusion events simply never fire.
+When you attach `onOccluded` (or `onVisible`), R3F automatically sets `occlusionTest = true` on the object and enables the occlusion system for the canvas. Removing the last of these handlers restores the previous `occlusionTest` setting. On a WebGL renderer a one-time warning is logged and the occlusion events simply never fire.
 
 ### onVisible — combined visibility
 

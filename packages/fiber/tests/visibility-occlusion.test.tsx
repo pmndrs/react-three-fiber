@@ -60,6 +60,23 @@ function Box(props: React.ComponentProps<'mesh'>) {
 }
 
 describe('occlusion (WebGPU)', () => {
+  it.each([undefined, false, true])('restores occlusionTest (%s) on downgrade and removal', async (initial) => {
+    const { render } = await setup()
+    const mesh = new THREE.Mesh() as THREE.Mesh & { occlusionTest?: boolean }
+    if (initial !== undefined) mesh.occlusionTest = initial
+    const tracked = () => <primitive object={mesh} onVisible={() => {}} />
+    await render(tracked())
+    await render(tracked())
+    expect(mesh.occlusionTest).toBe(true)
+    await render(<primitive object={mesh} onFramed={() => {}} />)
+    expect(mesh.occlusionTest).toBe(initial)
+    await render(tracked())
+    expect(mesh.occlusionTest).toBe(true)
+    await render(null)
+    expect(mesh.occlusionTest).toBe(initial)
+    expect(Object.prototype.hasOwnProperty.call(mesh, 'occlusionTest')).toBe(initial !== undefined)
+  })
+
   describe('enabling', () => {
     it('onOccluded adds one observer to the scene, marks the object for queries, and does not warn', async () => {
       const { store, render, warn } = await setup()
