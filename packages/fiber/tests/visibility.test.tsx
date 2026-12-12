@@ -688,6 +688,26 @@ describe.each([
     expect(store.getState().internal.visibilityRegistry.size).toBe(0)
   })
 
+  it('onVisible respects hidden ancestors without changing onFramed', async () => {
+    const { render } = await setup()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const visible = vi.fn()
+    const framed = vi.fn()
+    const scene = (show: boolean) => (
+      <group visible={show}>
+        <group>
+          <Box onVisible={visible} onFramed={framed} />
+        </group>
+      </group>
+    )
+    await render(scene(false))
+    await advanceFrames(2)
+    await render(scene(true))
+    await advanceFrames(2)
+    expect(visible.mock.calls).toEqual([[false], [true]])
+    expect(framed.mock.calls).toEqual([[true]])
+  })
+
   it('onVisible follows the frustum and the visible flag', async () => {
     const { render } = await setup()
     const onVisible = vi.fn()
