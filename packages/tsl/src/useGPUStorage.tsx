@@ -4,6 +4,7 @@ import { useStore } from '@react-three/fiber/extension'
 import { usePrimaryStore, usePrimaryThree } from './internal/usePrimaryStore'
 import {
   clearResourceEntries,
+  disposeResourceEntries,
   readWithStaged,
   rebuildResource,
   removeResourceEntries,
@@ -47,19 +48,6 @@ export type StorageWithUtils<T extends StorageRecordType | StorageStore = Storag
   clearStorage: ClearStorageFn
   rebuildStorage: RebuildStorageFn
   disposeStorage: DisposeStorageFn
-}
-
-/**
- * Dispose a storage-like value's GPU resources.
- * Handles textures and TSL nodes.
- */
-const disposeStorage = (storage: StorageLike): void => {
-  if (storage === null || typeof storage !== 'object') return
-
-  // Three.js objects with dispose method
-  if ('dispose' in storage && typeof storage.dispose === 'function') {
-    storage.dispose()
-  }
 }
 
 //* Hook Overloads ==============================
@@ -164,25 +152,9 @@ export function useGPUStorage<T extends Record<string, StorageLike>>(
 
   /** Dispose storage - releases GPU resources and removes from store */
   const disposeStorageFn = useCallback<DisposeStorageFn>(
-    (names, targetScope) => {
-      const nameArray = Array.isArray(names) ? names : [names]
-      const state = store.getState()
-
-      // Dispose each storage item
-      for (const name of nameArray) {
-        const storage = targetScope
-          ? (state.gpuStorage[targetScope] as StorageRecord)?.[name]
-          : (state.gpuStorage[name] as StorageLike)
-
-        if (storage && isStorageLike(storage)) {
-          disposeStorage(storage)
-        }
-      }
-
-      // Then remove from store
-      removeStorage(names, targetScope)
-    },
-    [store, removeStorage],
+    (names, targetScope) =>
+      disposeResourceEntries(store, 'gpuStorage', Array.isArray(names) ? names : [names], targetScope, isStorageLike),
+    [store],
   )
 
   //* Main Logic ==============================

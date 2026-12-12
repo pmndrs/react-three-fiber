@@ -1,5 +1,11 @@
 # @react-three/tsl
 
+## Unreleased
+
+### Bug Fixes
+
+- `disposeBuffers` and `disposeStorage` release a shared GPU resource once, when its last alias in the store's buffer and storage maps is removed through a disposal call.
+
 ## 10.0.0-beta.1
 
 No changes to the hooks. Released alongside `@react-three/fiber` 10.0.0-beta.1.

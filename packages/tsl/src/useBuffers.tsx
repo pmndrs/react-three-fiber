@@ -4,6 +4,7 @@ import { useStore } from '@react-three/fiber/extension'
 import { usePrimaryStore, usePrimaryThree } from './internal/usePrimaryStore'
 import {
   clearResourceEntries,
+  disposeResourceEntries,
   readWithStaged,
   rebuildResource,
   removeResourceEntries,
@@ -47,19 +48,6 @@ export type BuffersWithUtils<T extends BufferRecordType | BufferStore = BufferRe
   clearBuffers: ClearBuffersFn
   rebuildBuffers: RebuildBuffersFn
   disposeBuffers: DisposeBuffersFn
-}
-
-/**
- * Dispose a buffer-like value's GPU resources.
- * Handles TypedArrays (no-op), BufferAttributes, and TSL nodes.
- */
-const disposeBuffer = (buffer: BufferLike): void => {
-  if (buffer === null || typeof buffer !== 'object') return
-
-  // Three.js objects with dispose method
-  if ('dispose' in buffer && typeof buffer.dispose === 'function') {
-    buffer.dispose()
-  }
 }
 
 //* Hook Overloads ==============================
@@ -164,25 +152,9 @@ export function useBuffers<T extends Record<string, BufferLike>>(
 
   /** Dispose buffers - releases GPU resources and removes from store */
   const disposeBuffers = useCallback<DisposeBuffersFn>(
-    (names, targetScope) => {
-      const nameArray = Array.isArray(names) ? names : [names]
-      const state = store.getState()
-
-      // Dispose each buffer
-      for (const name of nameArray) {
-        const buffer = targetScope
-          ? (state.buffers[targetScope] as BufferRecord)?.[name]
-          : (state.buffers[name] as BufferLike)
-
-        if (buffer && isBufferLike(buffer)) {
-          disposeBuffer(buffer)
-        }
-      }
-
-      // Then remove from store
-      removeBuffers(names, targetScope)
-    },
-    [store, removeBuffers],
+    (names, targetScope) =>
+      disposeResourceEntries(store, 'buffers', Array.isArray(names) ? names : [names], targetScope, isBufferLike),
+    [store],
   )
 
   //* Main Logic ==============================
