@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+- Frustum checks now respect the camera coordinate system and reversed depth, keeping points outside the near and far planes out of view.
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).
 
 ## 10.0.0-beta.1

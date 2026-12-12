@@ -665,6 +665,28 @@ describe('updateCamera', () => {
 })
 
 describe('updateFrustum', () => {
+  for (const camera of [
+    new THREE.PerspectiveCamera(60, 1, 1, 100),
+    new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 100),
+  ]) {
+    for (const coordinateSystem of [THREE.WebGLCoordinateSystem, THREE.WebGPUCoordinateSystem] as const) {
+      it.each([false, true])(
+        `${camera.type} clips near and far with system ${coordinateSystem}, reversed=%s`,
+        (reversed) => {
+          camera.coordinateSystem = coordinateSystem
+          Object.defineProperty(camera, 'reversedDepth', { configurable: true, value: reversed })
+          camera.updateProjectionMatrix()
+          const frustum = updateFrustum(camera)
+          for (const distance of [0.75, 1.01, 99, 150]) {
+            expect(frustum.containsPoint(new THREE.Vector3(0, 0, -distance))).toBe(
+              distance >= camera.near && distance <= camera.far,
+            )
+          }
+        },
+      )
+    }
+  }
+
   it('creates new frustum when no target provided', () => {
     const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 1000)
     camera.position.set(0, 0, 5)
