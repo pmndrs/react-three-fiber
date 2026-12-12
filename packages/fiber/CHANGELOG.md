@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+- Changing or clearing `scheduler.fps` now updates the default render job without replacing the root.
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).
 
 ## 10.0.0-beta.1

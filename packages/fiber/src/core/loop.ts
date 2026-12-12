@@ -140,6 +140,7 @@ export function configureScheduler(
     // Register default render job - this handles the actual THREE.js rendering
     // Marked as 'system' so it doesn't count as a user taking over the render phase
     // Only renders if no user has registered in the 'render' phase (taking over rendering)
+    const renderJobId = canvasId || `${newRootId}_render`
     const unregisterRender = scheduler.register(
       () => {
         const state = store.getState()
@@ -165,7 +166,7 @@ export function configureScheduler(
       },
       {
         // Use canvas ID directly as job ID if available, otherwise use generated rootId
-        id: canvasId || `${newRootId}_render`,
+        id: renderJobId,
         rootId: newRootId,
         phase: 'render',
         system: true, // Internal flag: this is a system job, not user-controlled
@@ -179,6 +180,7 @@ export function configureScheduler(
       internal: {
         ...state.internal,
         rootId: newRootId,
+        renderJobId,
         pendingRootId: undefined,
         unregisterRoot: () => {
           unregisterRoot()
@@ -192,6 +194,10 @@ export function configureScheduler(
       } as any,
     }))
   } else {
+    if (state.internal.renderJobId && schedulerConfig?.fps !== previous?.fps) {
+      scheduler.updateJob(state.internal.renderJobId, { fps: schedulerConfig?.fps })
+    }
+
     // Canvas ordering is root-scoped so every job owned by this Canvas moves together.
     const constraintsChanged =
       !is.equ(schedulerConfig?.before, previous?.before, shallowLoose) ||
