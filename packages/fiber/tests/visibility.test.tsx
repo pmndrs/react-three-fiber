@@ -743,6 +743,25 @@ describe.each([
     expect(onFramed.mock.calls).toEqual([[false]])
   })
 
+  it('keeps a reused primitive registered when it moves out of a group', async () => {
+    const { render } = await setup()
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry())
+    const first = vi.fn()
+    const second = vi.fn()
+    await render(
+      <group>
+        <primitive object={mesh} onFramed={first} />
+      </group>,
+    )
+    await advanceFrames(2)
+    await render(<primitive object={mesh} onFramed={second} />)
+    await advanceFrames(2)
+    expect(first.mock.calls).toEqual([[true]])
+    expect(second.mock.calls).toEqual([[true]])
+    await render(null)
+    expect(mesh).not.toHaveProperty('__r3f')
+  })
+
   it('calls the latest onFramed closure after a re-render, not the one captured at mount', async () => {
     // Handler registration used to sit behind a handler-count gate: swapping one inline closure
     // for another keeps the count, so the registry kept calling the first one.

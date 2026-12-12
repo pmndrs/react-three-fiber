@@ -310,8 +310,8 @@ function removeChild(
   }
   child.children.length = 0
 
-  // Unlink instance object
-  delete child.object.__r3f
+  // A reparented primitive may already carry the next instance created during render.
+  if (child.object.__r3f === child) delete child.object.__r3f
 
   // Dispose object whenever the reconciler feels like it.
   // Never dispose of primitives because their state may be kept outside of React!

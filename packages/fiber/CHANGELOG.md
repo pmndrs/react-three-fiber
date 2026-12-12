@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+- Moving a primitive out of a group preserves the new instance and its event handlers.
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).
 
 ## 10.0.0-beta.1
