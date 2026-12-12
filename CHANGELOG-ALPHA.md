@@ -8,6 +8,7 @@ This changelog tracks changes during the v10 alpha and beta period. For the full
 
 ### Bug Fixes
 
+- Calling `setDpr` with a value that resolves to the current pixel ratio no longer wakes a demand canvas.
 - **A capturing parent is called once per event.** When a `group` captured the pointer and the pointer moved over one of its children, the group's handler ran twice: once with the fresh hit, then with the intersection stored at capture time, so the second `onPointerMove` reported the `pointerdown` point. A captured intersection is now only added for targets no fresh hit already reaches (#4080, #2248).
   **Files changed:** `packages/fiber/src/core/events.ts`, `packages/fiber/tests/events.test.tsx`
 

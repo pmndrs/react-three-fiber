@@ -234,6 +234,8 @@ export const createStore = (
       setDpr: (dpr: Dpr) =>
         set((state) => {
           const resolved = calculateDpr(dpr)
+          // Adaptive callers can repeatedly resolve to the same DPR. Do not wake a demand root.
+          if (state.viewport.initialDpr && state.viewport.dpr === resolved) return state
           return { viewport: { ...state.viewport, dpr: resolved, initialDpr: state.viewport.initialDpr || resolved } }
         }),
       setFrameloop: (frameloop: Frameloop = 'always') => {
