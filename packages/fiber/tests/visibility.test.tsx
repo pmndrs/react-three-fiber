@@ -688,6 +688,25 @@ describe.each([
     expect(store.getState().internal.visibilityRegistry.size).toBe(0)
   })
 
+  it('keeps a reused primitive registered when it moves out of a group', async () => {
+    const { render } = await setup()
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry())
+    const first = vi.fn()
+    const second = vi.fn()
+    await render(
+      <group>
+        <primitive object={mesh} onFramed={first} />
+      </group>,
+    )
+    await advanceFrames(2)
+    await render(<primitive object={mesh} onFramed={second} />)
+    await advanceFrames(2)
+    expect(first.mock.calls).toEqual([[true]])
+    expect(second.mock.calls).toEqual([[true]])
+    await render(null)
+    expect(mesh).not.toHaveProperty('__r3f')
+  })
+
   it('onVisible follows the frustum and the visible flag', async () => {
     const { render } = await setup()
     const onVisible = vi.fn()
