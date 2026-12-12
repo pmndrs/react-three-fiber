@@ -392,6 +392,23 @@ describe('useBuffers — lifecycle against the store', () => {
     expect((store.getState().buffers.particles as any).pos).toBeDefined()
   })
 
+  it('disposeBuffers disposes aliases once, only after the last scope releases them', async () => {
+    const store = makeStore()
+    const resource = instancedArray(8, 'vec3') as any
+    const dispose = vi.spyOn(resource, 'dispose')
+    let api!: any
+    function Comp() {
+      api = useBuffers(() => ({ a: resource, b: resource }))
+      useBuffers(() => ({ c: resource }), 'shared')
+      return null
+    }
+    await act(async () => withStore(store, <Comp />))
+    await act(async () => api.disposeBuffers(['a', 'a', 'b']))
+    expect(dispose).not.toHaveBeenCalled()
+    await act(async () => api.disposeBuffers(['c', 'c'], 'shared'))
+    expect(dispose).toHaveBeenCalledTimes(1)
+  })
+
   it('dispose: disposeBuffers() releases GPU resources and removes the key', async () => {
     const store = makeStore()
     const buf = instancedArray(8, 'vec3') as any
@@ -460,6 +477,23 @@ describe('useGPUStorage — lifecycle against the store', () => {
     await act(async () => withStore(store, <Comp />))
     expect((store.getState().gpuStorage.terrain as any).normal).toBeDefined()
     expect(seen.normal).toBeDefined()
+  })
+
+  it('disposeStorage disposes aliases once, only after the last scope releases them', async () => {
+    const store = makeStore()
+    const resource = new THREE.StorageTexture(4, 4)
+    const dispose = vi.spyOn(resource, 'dispose')
+    let api!: any
+    function Comp() {
+      api = useGPUStorage(() => ({ a: resource, b: resource }))
+      useGPUStorage(() => ({ c: resource }), 'shared')
+      return null
+    }
+    await act(async () => withStore(store, <Comp />))
+    await act(async () => api.disposeStorage(['a', 'a', 'b']))
+    expect(dispose).not.toHaveBeenCalled()
+    await act(async () => api.disposeStorage(['c', 'c'], 'shared'))
+    expect(dispose).toHaveBeenCalledTimes(1)
   })
 
   it('dispose: disposeStorage() releases the texture and removes the key', async () => {

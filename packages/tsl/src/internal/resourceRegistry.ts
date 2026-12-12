@@ -1,3 +1,4 @@
+import { isBufferLike, isStorageLike } from './resourceGuards'
 import type { RootState, RootStore } from '@react-three/fiber/extension'
 
 /**
@@ -254,6 +255,41 @@ export function invalidateAllResources(store: RootStore): void {
 // these DO remove committed entries — readers observing the removal is the
 // requested behavior. Staged duplicates are dropped so a pending flush can't
 // resurrect what was just removed.
+
+// Disposal is explicit. Deduplicate aliases and leave resources still registered in either
+// GPU map alive, including entries staged by another canvas sharing this primary store.
+export function disposeResourceEntries(
+  store: RootStore,
+  kind: 'buffers' | 'gpuStorage',
+  names: string[],
+  scope: string | undefined,
+  isLeaf: LeafGuard,
+): void {
+  const map = store.getState()[kind] as ResourceEntries
+  const entries = scope ? (map[scope] as ResourceEntries | undefined) : map
+  const pending = new Set<unknown>()
+  for (const name of names) {
+    const value = entries?.[name]
+    if (isLeaf(value)) pending.add(value)
+  }
+
+  removeResourceEntries(store, kind, names, scope, isLeaf)
+  if (!pending.size) return
+
+  for (const key of ['buffers', 'gpuStorage'] as const) {
+    const leaf = key === 'buffers' ? isBufferLike : isStorageLike
+    for (const value of Object.values(store.getState()[key])) {
+      if (leaf(value)) pending.delete(value)
+      else if (value) for (const item of Object.values(value)) pending.delete(item)
+    }
+    for (const staged of getKindRegistry(store, key).staged.values()) {
+      for (const item of Object.values(staged)) pending.delete(item)
+    }
+  }
+  for (const value of pending) {
+    if (value && typeof value === 'object' && 'dispose' in value && typeof value.dispose === 'function') value.dispose()
+  }
+}
 
 /** Remove entries by name from the root level or a scope. */
 export function removeResourceEntries(

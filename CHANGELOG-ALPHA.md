@@ -8,6 +8,7 @@ This changelog tracks changes during the v10 alpha and beta period. For the full
 
 ### Bug Fixes
 
+- `disposeBuffers` and `disposeStorage` release a shared GPU resource once, when its last alias in the store's buffer and storage maps is removed through a disposal call.
 - **A capturing parent is called once per event.** When a `group` captured the pointer and the pointer moved over one of its children, the group's handler ran twice: once with the fresh hit, then with the intersection stored at capture time, so the second `onPointerMove` reported the `pointerdown` point. A captured intersection is now only added for targets no fresh hit already reaches (#4080, #2248).
   **Files changed:** `packages/fiber/src/core/events.ts`, `packages/fiber/tests/events.test.tsx`
 

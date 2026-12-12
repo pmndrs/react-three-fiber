@@ -55,7 +55,7 @@ Returns `BuffersWithUtils<BufferRecord>` - your buffers by name, **plus four uti
 - **`removeBuffers`** - remove buffers by name from root or a scope (store only).
 - **`clearBuffers`** - clear a scope, `'root'` for root only, or no argument for everything.
 - **`rebuildBuffers`** - invalidate the cache and bump the HMR version to force re-creation (all, `'root'`, or a scope). See [TSL HMR](./hmr) for the rebuild guarantees.
-- **`disposeBuffers`** - releases GPU resources (`.dispose()`) **and** removes from the store.
+- **`disposeBuffers`** removes the named entries. It calls `.dispose()` once per resource when no other buffer or storage entry in the same store refers to it.
 
 ### What Can Be Stored
 
@@ -113,7 +113,7 @@ Returns `StorageWithUtils<StorageRecord>` - your storage by name, **plus four ut
 }
 ```
 
-These mirror the `useBuffers` utils. `disposeStorage` releases GPU texture memory and removes the entry from the store.
+These mirror the `useBuffers` utils. If two scopes share a texture, calling `disposeStorage` in one scope keeps the texture alive for the other. Dispose the last alias to release it. The registry cannot track references held outside these maps.
 
 ### What Can Be Stored
 
