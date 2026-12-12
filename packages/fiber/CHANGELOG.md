@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+- Visibility checks include camera rig movement in the current frame. Automatic frustum updates reuse the same planes for visibility events.
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).
 
 ## 10.0.0-beta.1
