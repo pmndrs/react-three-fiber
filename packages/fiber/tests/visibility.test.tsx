@@ -653,6 +653,23 @@ describe.each([
     expect(onFramed.mock.calls).toEqual([[true], [false]])
   })
 
+  it.each([true, false])('sees parented camera motion before render (autoUpdateFrustum=%s)', async (auto) => {
+    const { store, render } = await setup()
+    store.getState().setSize(256, 256)
+    const framed = vi.fn()
+    await render(<Box onFramed={framed} />)
+    await advanceFrames(2)
+    const { camera, frustum, scene } = store.getState()
+    const rig = new THREE.Group()
+    scene.add(rig)
+    rig.add(camera)
+    store.setState({ autoUpdateFrustum: auto })
+    rig.position.x = 100
+    advance(performance.now(), true, store.getState())
+    expect(framed.mock.calls).toEqual([[true], [false]])
+    expect(frustum.containsPoint(new THREE.Vector3())).toBe(!auto)
+  })
+
   it('tracks several objects independently', async () => {
     const { render } = await setup()
     const onA = vi.fn()
@@ -686,23 +703,6 @@ describe.each([
 
     expect(onFramed.mock.calls).toEqual([[true]])
     expect(store.getState().internal.visibilityRegistry.size).toBe(0)
-  })
-
-  it.each([true, false])('sees parented camera motion before render (autoUpdateFrustum=%s)', async (auto) => {
-    const { store, render } = await setup()
-    store.getState().setSize(256, 256)
-    const framed = vi.fn()
-    await render(<Box onFramed={framed} />)
-    await advanceFrames(2)
-    const { camera, frustum, scene } = store.getState()
-    const rig = new THREE.Group()
-    scene.add(rig)
-    rig.add(camera)
-    store.setState({ autoUpdateFrustum: auto })
-    rig.position.x = 100
-    advance(performance.now(), true, store.getState())
-    expect(framed.mock.calls).toEqual([[true], [false]])
-    expect(frustum.containsPoint(new THREE.Vector3())).toBe(!auto)
   })
 
   it('onVisible follows the frustum and the visible flag', async () => {
