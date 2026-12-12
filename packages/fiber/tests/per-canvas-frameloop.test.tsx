@@ -314,6 +314,31 @@ describe('per-canvas frameloop (#3852)', () => {
     expect(renderSpyB).not.toHaveBeenCalled()
   })
 
+  it('does not wake either demand canvas when an adaptive DPR resolves to the current ratio', async () => {
+    const rendererA = new MockWebGPURenderer({ canvas: canvasA })
+    const rendererB = new MockWebGPURenderer({ canvas: canvasB })
+    const a = vi.spyOn(rendererA, 'render')
+    const b = vi.spyOn(rendererB, 'render')
+    const store = await act(async () =>
+      (await rootA.configure({ renderer: rendererA, frameloop: 'demand', dpr: 1 })).render(<mesh />),
+    )
+    await act(async () => (await rootB.configure({ renderer: rendererB, frameloop: 'demand' })).render(<mesh />))
+    await act(async () => raf.flush(1000))
+    a.mockClear()
+    b.mockClear()
+    await act(async () => {
+      store.getState().setDpr([1, 1])
+      raf.flush(1016)
+    })
+    expect(a).not.toHaveBeenCalled()
+    await act(async () => {
+      store.getState().setDpr(1.5)
+      raf.flush(1032)
+    })
+    expect(a).toHaveBeenCalledTimes(1)
+    expect(b).not.toHaveBeenCalled()
+  })
+
   it('steps only the presenting root from the XR animation loop', async () => {
     const rendererA = new MockWebGPURenderer({ canvas: canvasA })
     const rendererB = new MockWebGPURenderer({ canvas: canvasB })
