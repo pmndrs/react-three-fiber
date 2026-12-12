@@ -224,16 +224,27 @@ export function registerVisibility(
 
   registry.set(object.uuid, entry)
 
-  // Auto-enable occlusion if needed
-  if (handlers.onOccluded || handlers.onVisible) {
-    // Set occlusionTest flag on the object
-    ;(object as any).occlusionTest = true
+  if (handlers.onOccluded || handlers.onVisible) acquireOcclusion(store, object)
+}
 
-    // Enable occlusion system if not already
-    if (!internal.occlusionEnabled) {
-      enableOcclusion(store)
-    }
-  }
+// A primitive can outlive its root. Only undo the flag we installed, after its last user leaves.
+const queries = new WeakMap<Object3D, { users: number; previous: boolean | undefined }>()
+
+function acquireOcclusion(store: RootStore, object: Object3D & { occlusionTest?: boolean }): void {
+  const query = queries.get(object)
+  if (query) query.users++
+  else queries.set(object, { users: 1, previous: object.occlusionTest })
+  object.occlusionTest = true
+  if (!store.getState().internal.occlusionEnabled) enableOcclusion(store)
+}
+
+function releaseOcclusion(object: Object3D & { occlusionTest?: boolean }): void {
+  const query = queries.get(object)
+  if (!query || --query.users > 0) return
+  queries.delete(object)
+  if (object.occlusionTest !== true) return
+  if (query.previous === undefined) delete object.occlusionTest
+  else object.occlusionTest = query.previous
 }
 
 /**
@@ -245,6 +256,8 @@ export function registerVisibility(
  */
 export function unregisterVisibility(store: RootStore, object: Object3D): void {
   const { internal } = store.getState()
+  const handlers = internal.visibilityRegistry.get(object.uuid)?.handlers
+  if (handlers?.onOccluded || handlers?.onVisible) releaseOcclusion(object)
   internal.visibilityRegistry.delete(object.uuid)
   internal.occlusionCache.delete(object)
   forgetBounds(object)
@@ -277,14 +290,15 @@ export function updateVisibilityHandlers(
   const entry = internal.visibilityRegistry.get(object.uuid)
   if (!entry) return false
 
+  const wasTracked = !!(entry.handlers.onOccluded || entry.handlers.onVisible)
+  const track = !!(handlers.onOccluded || handlers.onVisible)
   entry.handlers = handlers
 
-  // This update may have added the first occlusion handler (e.g. onVisible alongside onFramed). The
-  // object needs `occlusionTest` whether or not another object already enabled the system: three
-  // only queries objects that have it.
-  if (handlers.onOccluded || handlers.onVisible) {
-    ;(object as any).occlusionTest = true
-    if (!internal.occlusionEnabled) enableOcclusion(store)
+  if (track && !wasTracked) acquireOcclusion(store, object)
+  if (!track && wasTracked) {
+    releaseOcclusion(object)
+    internal.occlusionCache.delete(object)
+    entry.lastOccludedState = entry.lastVisibleState = null
   }
 
   return true
