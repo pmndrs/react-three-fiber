@@ -62,7 +62,7 @@ function Box(props: React.ComponentProps<'mesh'>) {
 describe('occlusion (WebGPU)', () => {
   it.each([undefined, false, true])('restores occlusionTest (%s) on downgrade and removal', async (initial) => {
     const { render } = await setup()
-    const mesh = new THREE.Mesh() as THREE.Mesh & { occlusionTest?: boolean }
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry()) as THREE.Mesh & { occlusionTest?: boolean }
     if (initial !== undefined) mesh.occlusionTest = initial
     const tracked = () => <primitive object={mesh} onVisible={() => {}} />
     await render(tracked())
