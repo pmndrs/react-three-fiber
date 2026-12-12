@@ -90,7 +90,7 @@ export function updateFrustum(camera: ThreeCamera, frustum?: THREE.Frustum): THR
   const target = frustum ?? new (getThree().Frustum)()
   frustumMatrix ??= camera.projectionMatrix.clone()
   frustumMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-  target.setFromProjectionMatrix(frustumMatrix)
+  target.setFromProjectionMatrix(frustumMatrix, camera.coordinateSystem, camera.reversedDepth)
   return target
 }
 
