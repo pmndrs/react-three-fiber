@@ -11,7 +11,7 @@ import * as THREE from 'three'
 import type { RootState, ReconcilerRoot, RootStore } from '#types'
 import { createCanvas } from '../../test-renderer/src/createTestCanvas'
 import { createRoot as createLegacyRoot } from '../src/legacy'
-import { createRoot as createDefaultRoot } from '../src'
+import { advance, createRoot as createDefaultRoot } from '../src'
 
 // Reset warning flag before each test to ensure clean state
 beforeEach(() => {
@@ -686,6 +686,23 @@ describe.each([
 
     expect(onFramed.mock.calls).toEqual([[true]])
     expect(store.getState().internal.visibilityRegistry.size).toBe(0)
+  })
+
+  it.each([true, false])('sees parented camera motion before render (autoUpdateFrustum=%s)', async (auto) => {
+    const { store, render } = await setup()
+    store.getState().setSize(256, 256)
+    const framed = vi.fn()
+    await render(<Box onFramed={framed} />)
+    await advanceFrames(2)
+    const { camera, frustum, scene } = store.getState()
+    const rig = new THREE.Group()
+    scene.add(rig)
+    rig.add(camera)
+    store.setState({ autoUpdateFrustum: auto })
+    rig.position.x = 100
+    advance(performance.now(), true, store.getState())
+    expect(framed.mock.calls).toEqual([[true], [false]])
+    expect(frustum.containsPoint(new THREE.Vector3())).toBe(!auto)
   })
 
   it('onVisible follows the frustum and the visible flag', async () => {

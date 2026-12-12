@@ -106,6 +106,8 @@ export function configureScheduler(
       () => {
         const state = store.getState()
         if (state.autoUpdateFrustum && state.camera) {
+          // Rendering updates world matrices later. Include motion of the camera rig this frame.
+          if (state.camera.matrixWorldAutoUpdate) state.camera.updateWorldMatrix(true, false)
           updateFrustum(state.camera, state.frustum)
         }
       },
@@ -126,7 +128,7 @@ export function configureScheduler(
     const unregisterVisibility = scheduler.register(
       () => {
         const state = store.getState()
-        checkVisibility(state)
+        checkVisibility(state, state.autoUpdateFrustum ? state.frustum : undefined)
       },
       {
         id: `${newRootId}_visibility`,
