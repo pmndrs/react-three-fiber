@@ -64,7 +64,7 @@ Fires when the *combined* visibility state changes. An object is considered visi
 
 - it is within the camera frustum, **and**
 - it is not occluded (WebGPU only — on WebGL it is always treated as not occluded), **and**
-- its `visible` property is `true`.
+- the object and all its ancestors have `visible` set to `true`.
 
 ```tsx
 function FullyVisibleObject() {

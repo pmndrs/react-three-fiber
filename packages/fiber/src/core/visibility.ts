@@ -290,6 +290,14 @@ export function updateVisibilityHandlers(
   return true
 }
 
+// Hidden parents prune the entire subtree during rendering. Layers, in contrast, are per object.
+function isVisibleInHierarchy(object: Object3D): boolean {
+  for (let current: Object3D | null = object; current; current = current.parent) {
+    if (!current.visible) return false
+  }
+  return true
+}
+
 //* Check Function ==============================
 
 /**
@@ -370,7 +378,7 @@ export function checkVisibility(state: RootState): void {
       if (isOccluded === null) isOccluded = false
 
       // Combined visibility: in frustum AND not occluded AND visible property is true
-      const isVisible = currentInFrustum && !isOccluded && object.visible
+      const isVisible = currentInFrustum && !isOccluded && isVisibleInHierarchy(object)
 
       // Fire only on state change
       if (isVisible !== lastVisibleState) {

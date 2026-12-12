@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+- A hidden ancestor now makes `onVisible` report false while `onFramed` continues to test the frustum.
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).
 
 ## 10.0.0-beta.1
