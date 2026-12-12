@@ -127,6 +127,8 @@ export interface InternalState {
   renderOverride?: (() => void) | null
   /** This root's unique ID in the global scheduler */
   rootId?: string
+  /** Registered id of the default render job, retained across configure calls. */
+  renderJobId?: string
   /** Scheduler id reserved when a primary publishes its renderer, before root jobs are installed. */
   pendingRootId?: string
   /** Default scheduler predecessor when borrowing a primary renderer. */

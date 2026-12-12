@@ -302,6 +302,25 @@ describe('setRenderOverride', () => {
     await unmount()
   })
 
+  it('updates and removes the default render job cap on reconfiguration', async () => {
+    const { root, renderer, store, unmount } = await mount({ fps: 1 })
+    const override = vi.fn()
+    setRenderOverride(store, override)
+    const configure = (fps?: number) =>
+      root.configure({ renderer: renderer as any, frameloop: 'never', scheduler: { fps } })
+    await step(1000, 1020, 1040)
+    expect(override).toHaveBeenCalledTimes(1)
+    await configure(25)
+    override.mockClear()
+    await step(2000, 2020, 2040, 2060)
+    expect(override).toHaveBeenCalledTimes(2)
+    await configure()
+    override.mockClear()
+    await step(3000, 3020, 3040, 3060)
+    expect(override).toHaveBeenCalledTimes(4)
+    await unmount()
+  })
+
   it('is throttled by the Canvas scheduler fps, like the default render', async () => {
     const { store, unmount } = await mount({ fps: 10 })
     const override = vi.fn()
