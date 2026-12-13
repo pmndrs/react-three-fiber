@@ -164,10 +164,10 @@ function Model() {
   const [low, mid, high] = useGLTF(["/low.glb", "/mid.glb", "/high.glb"])
   return (
     <Detailed distances={[0, 10, 20]}>
-      <mesh geometry={high} />
-      <mesh geometry={mid} />
-      <mesh geometry={low} />
-    <Detailed/>
+      <primitive object={high.scene} />
+      <primitive object={mid.scene} />
+      <primitive object={low.scene} />
+    </Detailed>
   )
 }
 ```
