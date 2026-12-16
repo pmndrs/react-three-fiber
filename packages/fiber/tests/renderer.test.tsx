@@ -651,6 +651,32 @@ describe('renderer', () => {
     expect(object.children.length).toBe(2)
   })
 
+  it('should move a primitive inserted before a sibling out of its previous parent', async () => {
+    const object = new THREE.Group()
+    const a = React.createRef<THREE.Group>()
+    const b = React.createRef<THREE.Group>()
+
+    function Test({ moved }: { moved: boolean }) {
+      return (
+        <>
+          <group ref={b}>
+            {moved && <primitive object={object} />}
+            <group />
+          </group>
+          <group ref={a}>{!moved && <primitive object={object} />}</group>
+        </>
+      )
+    }
+
+    await act(async () => root.render(<Test moved={false} />))
+    expect(object.parent).toBe(a.current)
+
+    await act(async () => root.render(<Test moved />))
+    expect(a.current!.children).not.toContain(object)
+    expect(b.current!.children[0]).toBe(object)
+    expect(object.parent).toBe(b.current)
+  })
+
   it('should go through lifecycle', async () => {
     const lifecycle: string[] = []
 
