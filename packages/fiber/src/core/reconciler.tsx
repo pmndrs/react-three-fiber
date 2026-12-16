@@ -233,6 +233,7 @@ function handleContainerEffects(parent: Instance, child: Instance, beforeChild?:
         const adjustedIndex = existingIndex < childIndex ? childIndex - 1 : childIndex
         parent.object.children.splice(adjustedIndex, 0, child.object)
       } else {
+        child.object.removeFromParent()
         child.object.parent = parent.object
         parent.object.children.splice(childIndex, 0, child.object)
         child.object.dispatchEvent({ type: 'added' })
