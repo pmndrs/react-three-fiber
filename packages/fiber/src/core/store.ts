@@ -325,8 +325,12 @@ export const createStore = (
     }
 
     // Update viewport once the camera changes
-    if (camera !== oldCamera) {
+    if (camera && camera !== oldCamera) {
       oldCamera = camera
+      // Fit the new camera to the current size, as a resize would. Swapping the camera
+      // at an unchanged size triggers no resize, so without this it keeps the aspect or
+      // frustum it was constructed with. Manual cameras are left alone by updateCamera
+      if (size.width > 0 && size.height > 0) updateCamera(camera, size)
       // Update viewport
       set((state) => ({ viewport: { ...state.viewport, ...state.viewport.getCurrentViewport(camera) } }))
     }
