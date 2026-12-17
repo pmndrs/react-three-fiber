@@ -642,6 +642,54 @@ describe('events', () => {
     expect(handlePointerDownInner).toHaveBeenCalled()
   })
 
+  it.each(['append', 'insertBefore'])('keeps the new primitive interactive after a move via %s', async (mode) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2), new THREE.MeshBasicMaterial())
+    const first = jest.fn()
+    const second = jest.fn()
+    const down = jest.fn()
+    const view = (side: 'a' | 'b' | null) => (
+      <Canvas>
+        <group>
+          {side === 'b' && <primitive object={mesh} onPointerDown={down} onClick={second} />}
+          {mode === 'insertBefore' && <group />}
+        </group>
+        <group>{side === 'a' && <primitive object={mesh} onClick={first} />}</group>
+      </Canvas>
+    )
+    function dispatch(type: 'pointerdown' | 'click') {
+      const event = type === 'click' ? new MouseEvent(type) : new PointerEvent(type)
+      Object.defineProperties(event, { offsetX: { value: 577 }, offsetY: { value: 480 } })
+      fireEvent(getContainer(), event)
+    }
+
+    let tree!: RenderResult
+    await act(async () => {
+      tree = render(view('a'))
+    })
+    dispatch('pointerdown')
+    dispatch('click')
+    expect(first).toHaveBeenCalledTimes(1)
+
+    // The new placement commits before the old instance is removed.
+    await act(async () => tree.rerender(view('b')))
+    dispatch('click')
+    expect(second).not.toHaveBeenCalled()
+    dispatch('pointerdown')
+    dispatch('click')
+    expect(down).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(1)
+    expect(first).toHaveBeenCalledTimes(1)
+
+    // Move back with the opposite commit order, then remove the primitive entirely.
+    await act(async () => tree.rerender(view('a')))
+    dispatch('pointerdown')
+    dispatch('click')
+    expect(first).toHaveBeenCalledTimes(2)
+    expect(second).toHaveBeenCalledTimes(1)
+    await act(async () => tree.rerender(view(null)))
+    expect(mesh).not.toHaveProperty('__r3f')
+  })
+
   it('can handle a DOM offset canvas', async () => {
     const handlePointerDown = jest.fn()
     await act(async () => {
