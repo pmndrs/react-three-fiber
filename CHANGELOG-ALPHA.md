@@ -11,6 +11,9 @@ This changelog tracks changes during the v10 alpha and beta period. For the full
 - **A capturing parent is called once per event.** When a `group` captured the pointer and the pointer moved over one of its children, the group's handler ran twice: once with the fresh hit, then with the intersection stored at capture time, so the second `onPointerMove` reported the `pointerdown` point. A captured intersection is now only added for targets no fresh hit already reaches (#4080, #2248).
   **Files changed:** `packages/fiber/src/core/events.ts`, `packages/fiber/tests/events.test.tsx`
 
+- **`useFrame` copies the store's state once per `set()`, not for every callback in every frame.** A store's callbacks now share one `state` object: its timing keeps updating after the callback returns, and writes to it are visible to the other callbacks until the next `set()`.
+  **Files changed:** `packages/fiber/src/core/hooks/useFrame/index.ts`, `packages/fiber/src/core/utils/stateAccessors.ts`, `packages/fiber/tests/useFrame.test.tsx`
+
 ---
 
 ## 10.0.0-beta.1

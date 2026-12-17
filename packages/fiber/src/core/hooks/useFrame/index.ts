@@ -5,7 +5,7 @@ import * as React from 'react'
 import { context } from '../../context'
 import { useMutableCallback, useIsomorphicLayoutEffect } from '../../utils/react'
 import { notifyDepreciated } from '../../utils/notices'
-import { cloneState } from '../../utils/stateAccessors'
+import { stateForFrame } from '../../utils/stateAccessors'
 import { getScheduler, type Scheduler } from '@pmndrs/scheduler'
 
 //* Type Imports ==============================
@@ -158,9 +158,8 @@ export function useFrame(
 
       // Wrapper that merges store state with timing (for portal isolation)
       const wrappedCallback: FrameNextCallback = (frameState, delta) => {
-        // Copied with its accessors, not spread: a spread would read `state.gl` and log its
-        // deprecation notice for every WebGPU app
-        const mergedState = cloneState<FrameNextState>(store.getState())
+        // Shared by all callbacks of this store, so the timing is written before each call
+        const mergedState = stateForFrame(store.getState())
         mergedState.time = frameState.time
         mergedState.delta = frameState.delta
         mergedState.elapsed = frameState.elapsed
