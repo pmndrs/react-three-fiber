@@ -190,6 +190,27 @@ describe('configuration inputs', () => {
     unsubscribe()
   })
 
+  it('fits a replacement camera to the current size', async () => {
+    const size = { width: 200, height: 100, top: 0, left: 0 }
+    const store = await mount({ size })
+    expect((store.getState().camera as THREE.PerspectiveCamera).aspect).toBe(2)
+
+    // A camera swapped in at runtime, as makeDefault does, at the same size: no resize follows it
+    const swapped = new THREE.PerspectiveCamera(60, 0, 0.1, 100)
+    await act(async () => store.getState().set({ camera: swapped }))
+    expect(swapped.aspect).toBe(2)
+
+    const orthographic = new THREE.OrthographicCamera(0, 0, 0, 0, 0.1, 100)
+    await act(async () => store.getState().set({ camera: orthographic }))
+    expect([orthographic.left, orthographic.right, orthographic.top, orthographic.bottom]).toEqual([-100, 100, 50, -50])
+
+    // A manual camera keeps its own projection
+    const manual = new THREE.PerspectiveCamera(60, 1, 0.1, 100) as THREE.PerspectiveCamera & { manual?: boolean }
+    manual.manual = true
+    await act(async () => store.getState().set({ camera: manual }))
+    expect(manual.aspect).toBe(1)
+  })
+
   it('keeps configuration history independent between roots', async () => {
     const store = await mount({ shadows: true })
     store.getState().gl.shadowMap.type = THREE.BasicShadowMap
