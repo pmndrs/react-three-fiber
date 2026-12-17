@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { type Properties, getRootState } from './utils'
+import { type Properties, findInitialRoot, getRootState } from './utils'
 import type { Instance } from './reconciler'
 import type { RootState, RootStore } from './store'
 
@@ -164,10 +164,13 @@ export function swapInteractivity(store: RootStore, object: THREE.Object3D, newO
   })
 }
 
-export function removeInteractivity(store: RootStore, object: THREE.Object3D) {
+export function removeInteractivity(store: RootStore, object: Instance<THREE.Object3D>['object']) {
   const { internal } = store.getState()
-  // Removes every trace of an object from the data store
-  internal.interaction = internal.interaction.filter((o) => o !== object)
+  // A replacement may have registered the same object in this root. The old gesture still ends here.
+  const current = object.__r3f
+  if (!current?.parent || !current.eventCount || findInitialRoot(current) !== store) {
+    internal.interaction = internal.interaction.filter((o) => o !== object)
+  }
   internal.initialHits = internal.initialHits.filter((o) => o !== object)
   internal.hovered.forEach((value, key) => {
     if (value.eventObject === object || value.object === object) {
