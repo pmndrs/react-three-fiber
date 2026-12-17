@@ -2,6 +2,7 @@ import type { StateCreator, StoreApi } from 'zustand'
 // Direct type-file import, not the #types barrel: useFrame (part of the three-free extension entry)
 // imports this module, and the barrel side-effect-imports the JSX element augmentation
 import type { RootState } from '../../../types/store'
+import type { FrameNextState } from '../../../types/scheduler'
 import { notifyDepreciated } from './notices'
 import { isInternalRendererAccess } from './isInternalRendererAccess'
 
@@ -110,6 +111,19 @@ export function stateForScheduler(state: RootState): RootState {
       configurable: true,
     })
     schedulerViews.set(state, view)
+  }
+  return view
+}
+
+/** One frame state per state object, shared by a store's callbacks until the next set(). */
+const frameStates = new WeakMap<object, FrameNextState>()
+
+/** The state `useFrame` passes to its callbacks. Not a spread, which would read `gl` and log its notice. */
+export function stateForFrame(state: RootState): FrameNextState {
+  let view = frameStates.get(state)
+  if (!view) {
+    view = cloneState<FrameNextState>(state)
+    frameStates.set(state, view)
   }
   return view
 }

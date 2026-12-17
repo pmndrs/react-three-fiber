@@ -6,7 +6,7 @@ import { render, cleanup } from '@testing-library/react'
 import { getScheduler, Scheduler } from '@pmndrs/scheduler'
 import { createCanvas } from '../../test-renderer/src/createTestCanvas'
 
-import { createRoot, useThree, extend, useFrame } from '../src/legacy'
+import { createRoot, createPortal, useThree, useStore, extend, useFrame } from '../src/legacy'
 
 //* Integration Tests (with Canvas) ==============================
 
@@ -220,6 +220,63 @@ describe('useFrame hook', () => {
       expect(overstep).toBeGreaterThanOrEqual(0)
       expect(overstep).toBeLessThan(1)
     }
+  })
+
+  it('shares one state object between callbacks and frames until the store changes', async () => {
+    const states: unknown[] = []
+    const frames: number[] = []
+    let controls: any
+    let store: any
+
+    const Component = () => {
+      store = useStore()
+      controls = useFrame((state) => {
+        states.push(state)
+        frames.push(state.frame)
+      })
+      useFrame((state) => void states.push(state))
+      return null
+    }
+
+    await act(async () => (await root.configure({ frameloop: 'never' })).render(<Component />))
+
+    states.length = frames.length = 0
+    await act(async () => controls.stepAll())
+    await act(async () => controls.stepAll())
+    expect(states).toHaveLength(4)
+    expect(new Set(states).size).toBe(1)
+    expect(frames[1]).toBeGreaterThan(frames[0])
+
+    const pointer = new THREE.Vector2()
+    await act(async () => store.setState({ pointer }))
+    states.length = 0
+    await act(async () => controls.stepAll())
+    expect(new Set(states).size).toBe(1)
+    expect((states[0] as any).pointer).toBe(pointer)
+  })
+
+  it('gives callbacks in a portal the state of the portal', async () => {
+    const portalScene = new THREE.Scene()
+    const scenes: Record<string, unknown> = {}
+    let controls: any
+
+    const Component = ({ name }: { name: string }) => {
+      controls = useFrame((state) => void (scenes[name] = state.scene))
+      return null
+    }
+
+    await act(async () =>
+      (await root.configure({ frameloop: 'never' })).render(
+        <>
+          <Component name="root" />
+          {createPortal(<Component name="portal" />, portalScene)}
+        </>,
+      ),
+    )
+    await act(async () => controls.stepAll())
+
+    expect(scenes.portal).toBe(portalScene)
+    expect(scenes.root).not.toBe(portalScene)
   })
 
   it('provides scheduler via useThree', async () => {

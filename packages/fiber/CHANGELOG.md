@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).
+- `useFrame` copies the store's state once per `set()`, not for every callback in every frame. A store's callbacks now share one `state` object.
 
 ## 10.0.0-beta.1
 
