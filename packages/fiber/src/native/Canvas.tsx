@@ -189,7 +189,7 @@ function CanvasImpl({
   }, [])
 
   // Waits for an async renderer without hiding the view
-  const [gate, waitFor] = useGate()
+  const waitFor = useGate()
 
   useIsomorphicLayoutEffect(() => {
     if (root.current && width > 0 && height > 0) {
@@ -255,7 +255,6 @@ function CanvasImpl({
         <GLView msaaSamples={antialias ? 4 : 0} onContextCreate={onContextCreate} style={StyleSheet.absoluteFill} />
       )}
       <_View style={StyleSheet.absoluteFill} pointerEvents={pointerEvents} {...bind} />
-      {gate}
     </_View>
   )
 }
