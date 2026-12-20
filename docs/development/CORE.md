@@ -17,6 +17,6 @@ Configuration owns declarative inputs. Equal inputs preserve runtime edits, incl
 
 Renderer ownership belongs to root lifetime. R3F disposes renderers it creates, including factory results. For caller-provided instances, v9 releases render lists and loses the context without disposing the renderer. An async disposal finishes before the unmount callback runs.
 
-Activity connectivity does not own renderer lifetime. Hiding disconnects scene effects and frame subscriptions while preserving scene state and the renderer. Final removal releases the root, including removal while hidden. Suspense gates renderer readiness and scene loading separately, so waiting does not dispose a live renderer.
+Activity connectivity does not own renderer lifetime. Hiding disconnects scene effects and frame subscriptions while preserving scene state and the renderer. Final removal releases the root, including removal while hidden. Renderer readiness and scene loading wait separately, the scene through Suspense and the renderer outside it, so waiting does not dispose a live renderer and an async renderer is not held by React's fallback throttle.
 
 Promise helpers in `core/utils/promise.ts` and React helpers in `core/utils/react.tsx` are infrastructure. They support these contracts rather than forming separate application domains. `core/utils.tsx` retains the shared scene utilities and compatibility exports. JSX types in `three-types.ts` describe the public element surface.

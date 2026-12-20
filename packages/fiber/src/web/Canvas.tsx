@@ -87,7 +87,7 @@ function CanvasImpl({
   const root = React.useRef<ReconcilerRoot<HTMLCanvasElement> | null>(null)
 
   // Waits for an async renderer without hiding the canvas
-  const [gate, waitFor] = useGate()
+  const waitFor = useGate()
   const rootState = React.useRef<RootState>(null)
   // The target this Canvas itself connected. Others (drei ScrollControls) may connect their own
   const connectedTarget = React.useRef<HTMLElement | null>(null)
@@ -201,7 +201,6 @@ function CanvasImpl({
           {fallback}
         </canvas>
       </div>
-      {gate}
     </div>
   )
 }

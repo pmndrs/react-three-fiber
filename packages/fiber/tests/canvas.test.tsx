@@ -648,6 +648,46 @@ describe('web Canvas', () => {
       expect(state.get().events.connected).toBeInstanceOf(HTMLDivElement)
     })
 
+    // react-dom holds a Suspense retry until 300ms after that boundary showed its fallback, and act()
+    // skips that hold, so the renderer resolves outside act here. The wait counts tasks rather than
+    // milliseconds, so a busy machine cannot fail it: the hold lasts a few hundred of them
+    it('mounts the scene without waiting out the Suspense reveal throttle (#4063)', async () => {
+      const resolvers: (() => void)[] = []
+      const onCreated = jest.fn()
+      const createRenderer = jest.fn(async (props) => {
+        await new Promise<void>((resolve) => resolvers.push(resolve))
+        return new THREE.WebGLRenderer(props)
+      })
+      const renderer = await act(async () =>
+        render(
+          <React.StrictMode>
+            <Canvas gl={createRenderer} onCreated={onCreated}>
+              <group />
+            </Canvas>
+            <Canvas gl={createRenderer} onCreated={onCreated}>
+              <group />
+            </Canvas>
+          </React.StrictMode>,
+        ),
+      )
+      expect(createRenderer).toHaveBeenCalledTimes(2)
+
+      const actEnvironment = global.IS_REACT_ACT_ENVIRONMENT
+      global.IS_REACT_ACT_ENVIRONMENT = false
+      try {
+        resolvers.forEach((resolve) => resolve())
+        for (let task = 0; task < 10 && onCreated.mock.calls.length < 2; task++) {
+          await new Promise((resolve) => setTimeout(resolve))
+        }
+      } finally {
+        global.IS_REACT_ACT_ENVIRONMENT = actEnvironment
+      }
+      expect(onCreated).toHaveBeenCalledTimes(2)
+      for (const [state] of onCreated.mock.calls) expect(state.scene.children).toHaveLength(1)
+
+      await act(async () => renderer.unmount())
+    })
+
     testActivity('retains a renderer that resolves while hidden and mounts the scene when shown', async () => {
       let ready!: () => void
       let gl!: THREE.WebGLRenderer
