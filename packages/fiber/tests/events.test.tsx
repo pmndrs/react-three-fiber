@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { act } from 'react'
 import { render, fireEvent, RenderResult } from '@testing-library/react'
-import { Canvas, extend, type ThreeEvent } from '../src'
+import { Canvas, createPortal, extend, useThree, type ThreeEvent } from '../src'
 import THREE from 'three'
 
 extend(THREE as any)
@@ -666,6 +666,46 @@ describe('events', () => {
     fireEvent(getContainer(), evt)
 
     expect(handlePointerDown).toHaveBeenCalled()
+  })
+
+  it('raycasts portal objects with the camera of the scene they are rendered in', async () => {
+    const handlePointerDown = jest.fn()
+    const container = new THREE.Group()
+    const camera = new THREE.PerspectiveCamera()
+    camera.position.set(10, 0, 5)
+    camera.updateMatrixWorld()
+
+    // Sets a default camera from a layout effect, like drei's <PerspectiveCamera makeDefault />
+    function DefaultCamera() {
+      const set = useThree((state) => state.set)
+      React.useLayoutEffect(() => set({ camera }), [set])
+      return null
+    }
+
+    await act(async () => {
+      render(
+        <Canvas>
+          <DefaultCamera />
+          <primitive object={container} />
+          {createPortal(
+            <mesh position-x={10} onPointerDown={handlePointerDown} onUpdate={(self) => self.updateMatrixWorld()}>
+              <boxGeometry args={[2, 2]} />
+              <meshBasicMaterial />
+            </mesh>,
+            container,
+          )}
+        </Canvas>,
+      )
+    })
+
+    // The center of the canvas, where the default camera shows the mesh
+    const evt = new PointerEvent('pointerdown')
+    Object.defineProperty(evt, 'offsetX', { get: () => 640 })
+    Object.defineProperty(evt, 'offsetY', { get: () => 400 })
+
+    fireEvent(getContainer(), evt)
+
+    expect(handlePointerDown).toHaveBeenCalledTimes(1)
   })
 
   it.todo('can handle different event prefixes')
