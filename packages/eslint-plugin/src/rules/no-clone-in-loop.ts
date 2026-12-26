@@ -16,12 +16,12 @@ const rule: Rule.RuleModule = {
   },
   create(ctx) {
     return {
-      ['CallExpression[callee.name=useFrame] CallExpression MemberExpression Identifier[name=clone]'](
-        node: ESTree.NewExpression,
+      ['CallExpression[callee.name=useFrame] CallExpression[callee.type=MemberExpression][callee.property.name=clone]'](
+        node: ESTree.CallExpression,
       ) {
         ctx.report({
           messageId: 'noClone',
-          node: node,
+          node: (node.callee as ESTree.MemberExpression).property,
         })
       },
     }

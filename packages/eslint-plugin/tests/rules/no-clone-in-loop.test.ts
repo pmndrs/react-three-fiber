@@ -24,6 +24,18 @@ tester.run('no-new-in-loop', rule, {
       const clone = vec.copy();
     })
   `,
+    `
+    useFrame(() => {
+      for (const clone of clones) {
+        clone.position.set(0, 0, 0)
+      }
+    })
+  `,
+    `
+    useFrame(() => {
+      clones.forEach((clone) => clone.position.copy(vec))
+    })
+  `,
   ],
   invalid: [
     {
