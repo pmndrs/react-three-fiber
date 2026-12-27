@@ -58,9 +58,11 @@ function initializePortal(options: PortalOptions) {
       } as RootState),
   )
   const parentStateRef = { current: parentStore.getState() }
-  portalStore.setState((portalState) => inject(parentStateRef.current, portalState, options))
+  // The value each field last took from the parent.
+  const inherited: Partial<RootState> = {}
+  portalStore.setState((portalState) => inject(parentStateRef.current, portalState, options, inherited))
 
-  return { parentStore, container, portalStore, parentStateRef }
+  return { parentStore, container, portalStore, parentStateRef, inherited }
 }
 
 function Portal({ state = {}, children, container }: PortalProps): React.JSX.Element {
@@ -70,8 +72,8 @@ function Portal({ state = {}, children, container }: PortalProps): React.JSX.Ele
   const [pointer] = React.useState(() => new THREE.Vector2())
   const options = { parentStore, container, raycaster, pointer, events, size, rest }
   const injectRef = useMutableCallback(
-    (parentState: RootState, portalState: RootState, previousParentState: RootState) =>
-      inject(parentState, portalState, options, previousParentState),
+    (parentState: RootState, portalState: RootState, inherited: Partial<RootState>) =>
+      inject(parentState, portalState, options, inherited),
   )
 
   // Initialize during render. Keep the store in state so Activity can preserve it.
@@ -80,14 +82,13 @@ function Portal({ state = {}, children, container }: PortalProps): React.JSX.Ele
     setPortal(initializePortal(options))
   }
 
-  const { portalStore, parentStateRef } = portal
+  const { portalStore, parentStateRef, inherited } = portal
 
   // Subscribe after commit and update the portal on each parent change.
   useIsomorphicLayoutEffect(() => {
     const update = (parentState: RootState) => {
-      const previousParentState = parentStateRef.current
       parentStateRef.current = parentState
-      portalStore.setState((portalState) => injectRef.current(parentState, portalState, previousParentState))
+      portalStore.setState((portalState) => injectRef.current(parentState, portalState, inherited))
     }
     const unsubscribe = parentStore.subscribe(update)
 
@@ -97,7 +98,7 @@ function Portal({ state = {}, children, container }: PortalProps): React.JSX.Ele
 
     // Clean up when hidden, unmounted or switching stores.
     return unsubscribe
-  }, [parentStore, portalStore, parentStateRef])
+  }, [parentStore, portalStore, parentStateRef, inherited])
 
   return (
     <>
@@ -110,23 +111,23 @@ function inject(
   parentState: RootState,
   portalState: RootState,
   options: PortalOptions,
-  previousParentState?: RootState,
+  inherited: Partial<RootState>,
 ): RootState {
   const { parentStore, container, raycaster, pointer, events, size, rest } = options
   let viewport = undefined
 
   // The portal's state holds a copy of every parent field, so follow the parent in the ones it still
-  // inherits: neither passed through the state option nor set from inside the portal.
-  const inherited: Partial<RootState> = {}
-  if (previousParentState) {
-    for (const key of Object.keys(parentState) as (keyof RootState)[]) {
-      if (!(key in rest) && portalState[key] === previousParentState[key]) {
-        Object.assign(inherited, { [key]: parentState[key] })
-      }
+  // inherits: neither passed through the state option nor set from inside the portal. Compare with the
+  // value the field took from the parent, as the parent can use the portal's own value for a while.
+  const followed: Partial<RootState> = {}
+  for (const key of Object.keys(parentState) as (keyof RootState)[]) {
+    if (!(key in rest) && portalState[key] === inherited[key]) {
+      Object.assign(followed, { [key]: parentState[key] })
     }
   }
+  Object.assign(inherited, followed)
 
-  const camera = inherited.camera ?? portalState.camera
+  const camera = followed.camera ?? portalState.camera
   if (camera && size) {
     // Calculate the override viewport, if present
     viewport = parentState.viewport.getCurrentViewport(camera, new THREE.Vector3(), size)
@@ -138,7 +139,7 @@ function inject(
     // Inherit parent values and preserve the portal's own state.
     ...parentState,
     ...portalState,
-    ...inherited,
+    ...followed,
     // Portals have their own scene, raycaster and pointer.
     scene: container as THREE.Scene,
     raycaster,

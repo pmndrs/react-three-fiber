@@ -534,6 +534,8 @@ describe('createPortal', () => {
     )
     await act(async () => portalState.set({ controls }))
 
+    // The parent using the same controls for a while doesn't make them inherited
+    await act(async () => parentStore.setState({ controls }))
     await act(async () =>
       parentStore.setState({
         scene: new THREE.Scene(),
@@ -545,6 +547,28 @@ describe('createPortal', () => {
     expect(portalState.scene).toBe(container)
     expect(portalState.camera).toBe(camera)
     expect(portalState.controls).toBe(controls)
+  })
+
+  it('follows the parent again after the portal restores the value it inherited', async () => {
+    const container = new THREE.Group()
+    let portalState: RootState = null!
+
+    function PortalProbe() {
+      portalState = useThree()
+      return null
+    }
+
+    const parentStore: RootStore = await act(async () => root.render(createPortal(<PortalProbe />, container)))
+    const inheritedCamera = portalState.camera
+    const camera = new THREE.PerspectiveCamera()
+
+    // Like a drei camera with makeDefault inside the portal, which restores the previous camera on unmount
+    await act(async () => portalState.set({ camera: new THREE.PerspectiveCamera() }))
+    await act(async () => parentStore.setState({ camera: new THREE.PerspectiveCamera() }))
+    await act(async () => portalState.set({ camera: inheritedCamera }))
+    await act(async () => parentStore.setState({ camera }))
+
+    expect(portalState.camera).toBe(camera)
   })
 
   testActivity('preserves portal state and catches up after Activity hide/show', async () => {
