@@ -32,6 +32,13 @@ import {
   FROM_REF,
 } from './utils'
 import { assertNodeMaterialSupported, warnGLSLMaterialUnsupported } from './utils/nodeMaterial'
+import {
+  acquireMaterial,
+  isMaterialReference,
+  isReusableMaterial,
+  releaseMaterial,
+  validateMaterialUpdate,
+} from './utils/reuseMaterial'
 import { removeInteractivity, swapInteractivity } from './events'
 import { invalidateVisibilityBounds } from './visibility'
 
@@ -169,15 +176,19 @@ function handleContainerEffects(parent: Instance, child: Instance, beforeChild?:
     const target = resolveConstructor(toPascalCase(child.type), child.root)!
 
     // Create object
-    child.object = child.props.object ?? new target(...(child.props.args ?? []))
-    child.object.__r3f = child
+    if (child.props.reuse === true) {
+      acquireMaterial(child, target)
+    } else {
+      child.object = child.props.object ?? new target(...(child.props.args ?? []))
+      child.object.__r3f = child
+    }
   }
 
   // A GLSL material, as an element or a primitive; the `material` prop is checked in applyProps
   warnGLSLMaterialUnsupported(state, child.object)
 
   // Set initial props
-  applyProps(child.object, child.props)
+  if (!isMaterialReference(child)) applyProps(child.object, child.props)
 
   // Append instance
   if (child.props.attach) {
@@ -215,6 +226,7 @@ function handleContainerEffects(parent: Instance, child: Instance, beforeChild?:
 
 function appendChild(parent: HostConfig['instance'], child: HostConfig['instance'] | HostConfig['textInstance']) {
   if (!child) return
+  if (isReusableMaterial(parent)) throw new Error('R3F: Reusable materials cannot have children.')
 
   // Remove existing child if it exists (re-order to last)
   // This emulates DOM appendChild behavior: https://developer.mozilla.org/en-US/docs/Web/API/Node/appendChild
@@ -239,6 +251,7 @@ function insertBefore(
   beforeChild: HostConfig['instance'] | HostConfig['textInstance'],
 ) {
   if (!child || !beforeChild) return
+  if (isReusableMaterial(parent)) throw new Error('R3F: Reusable materials cannot have children.')
 
   // Remove existing child if it exists (re-order)
   // This mirrors the logic in handleContainerEffects for object.children
@@ -292,13 +305,13 @@ function removeChild(
   if (childIndex !== -1) parent.children.splice(childIndex, 1)
 
   // Eagerly tear down tree
-  if (child.props.attach) {
+  if (child.object && parent.object && child.props.attach) {
     detach(parent, child)
   } else if (isObject3D(child.object) && isObject3D(parent.object)) {
     parent.object.remove(child.object)
     removeInteractivity(findInitialRoot(child), child.object)
   }
-  invalidateVisibilityBounds(parent.object)
+  if (parent.object) invalidateVisibilityBounds(parent.object)
 
   // Allow objects to bail out of unmount disposal with dispose={null}
   const shouldDispose = child.props.dispose !== null && dispose !== false
@@ -310,8 +323,12 @@ function removeChild(
   }
   child.children.length = 0
 
+  // Construction can fail before the host object has been created.
+  if (!child.object) return
+
   // Unlink instance object
-  delete child.object.__r3f
+  const wasSharedMaterial = releaseMaterial(child, shouldDispose, disposeOnIdle)
+  if (!wasSharedMaterial) delete child.object.__r3f
 
   // Dispose object whenever the reconciler feels like it.
   // Never dispose of primitives because their state may be kept outside of React!
@@ -319,7 +336,7 @@ function removeChild(
   //   - has a dispose method
   //   - cannot be a <primitive object={...} />
   //   - cannot be a THREE.Scene, because three has broken its own API
-  if (shouldDispose && child.type !== 'primitive' && child.object.type !== 'Scene') {
+  if (!wasSharedMaterial && shouldDispose && child.type !== 'primitive' && child.object.type !== 'Scene') {
     disposeOnIdle(child.object)
   }
 
@@ -393,8 +410,10 @@ function swapReconstructedInstances(): void {
       removeInteractivity(findInitialRoot(instance), instance.object)
     }
     // Dispose of old object if able
-    if (instance.object.__r3f) delete instance.object.__r3f
-    if (instance.type !== 'primitive') disposeOnIdle(instance.object)
+    if (!releaseMaterial(instance, true, disposeOnIdle)) {
+      if (instance.object.__r3f) delete instance.object.__r3f
+      if (instance.type !== 'primitive') disposeOnIdle(instance.object)
+    }
   }
 
   // Siblings that still hold their old, detached object
@@ -412,8 +431,12 @@ function swapReconstructedInstances(): void {
 
       // Create object
       const prevObject = instance.object
-      instance.object = instance.props.object ?? new target(...(instance.props.args ?? []))
-      instance.object.__r3f = instance
+      if (instance.props.reuse === true) {
+        acquireMaterial(instance, target)
+      } else {
+        instance.object = instance.props.object ?? new target(...(instance.props.args ?? []))
+        instance.object.__r3f = instance
+      }
       setFiberRef(fiber, instance.object)
 
       // Hand the outgoing object's interaction state to its replacement before anything reads it,
@@ -436,7 +459,7 @@ function swapReconstructedInstances(): void {
       instance.handlers = {}
 
       // Set initial props
-      applyProps(instance.object, instance.props)
+      if (!isMaterialReference(instance)) applyProps(instance.object, instance.props)
 
       if (instance.props.attach) {
         attach(parent, instance)
@@ -679,15 +702,27 @@ export const reconciler = /* @__PURE__ */ createReconciler<
     // (`<threeLine>` → `Line`) and stored the resolved name on the instance; validating the raw
     // tag here would throw "ThreeLine is not part of the THREE namespace" on the first update.
     validateInstance(instance.type, newProps, instance.root)
+    validateMaterialUpdate(instance, getInstanceProps(newProps))
 
     let reconstruct = false
 
     // Reconstruct primitives if object prop changes
-    if (instance.type === 'primitive' && oldProps.object !== newProps.object) reconstruct = true
+    if (instance.type === 'primitive' && oldProps.object !== newProps.object) {
+      reconstruct = true
+    } else if (
+      (oldProps.reuse === true || newProps.reuse === true) &&
+      (oldProps.reuse !== newProps.reuse || oldProps.name !== newProps.name)
+    ) {
+      reconstruct = true
+    }
     // Reconstruct instance if args were added or removed
-    else if (newProps.args?.length !== oldProps.args?.length) reconstruct = true
+    else if (newProps.args?.length !== oldProps.args?.length) {
+      reconstruct = true
+    }
     // Reconstruct instance if args were changed
-    else if (newProps.args?.some((value, index) => value !== oldProps.args?.[index])) reconstruct = true
+    else if (newProps.args?.some((value, index) => value !== oldProps.args?.[index])) {
+      reconstruct = true
+    }
 
     // Reconstruct when args or <primitive object={...} have changes.
     // Instances are swapped at the end of the mutation phase (resetAfterCommit)

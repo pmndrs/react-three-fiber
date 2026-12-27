@@ -38,6 +38,30 @@ In three.js objects are classes that are instantiated. These classes can receive
 <sphereGeometry args={[1, 32]} />
 ```
 
+## Reusing materials
+
+Set `reuse` and a non-empty `name` on a material to share its instance within a Canvas. The first
+declaration creates the material and owns its props. Later declarations with the same name and
+constructor reference it.
+
+```jsx
+<>
+  <mesh>
+    <boxGeometry />
+    <meshStandardMaterial reuse name="chrome" color="white" metalness={1} />
+  </mesh>
+  <mesh position={[2, 0, 0]}>
+    <sphereGeometry />
+    <meshStandardMaterial reuse name="chrome" />
+  </mesh>
+</>
+```
+
+References accept `name`, `reuse`, `attach`, and `dispose` only. Change material props on the
+first declaration. If it unmounts, the remaining references keep the material alive until the last
+one unmounts. Each Canvas has its own registry. Reusable materials cannot have JSX children.
+Setting `dispose={null}` on any consumer disables automatic disposal of the shared material.
+
 ## Shortcuts
 
 ### Set
