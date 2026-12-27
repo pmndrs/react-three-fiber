@@ -479,6 +479,98 @@ describe('createPortal', () => {
     expect(widthAtCommit).toBe(123)
   })
 
+  it('follows parent fields that change after the portal mounted', async () => {
+    const container = new THREE.Group()
+    const camera = new THREE.PerspectiveCamera()
+    const controls = new THREE.EventDispatcher()
+    let portalState: RootState = null!
+    let frameState: RootState = null!
+
+    // Sets a default camera from a layout effect, like drei's <PerspectiveCamera makeDefault />
+    function DefaultCamera() {
+      const set = useThree((state) => state.set)
+      React.useLayoutEffect(() => set({ camera }), [set])
+      return null
+    }
+
+    function PortalProbe() {
+      portalState = useThree()
+      useFrame((state) => void (frameState = state))
+      return null
+    }
+
+    const parentStore: RootStore = await act(async () =>
+      root.render(
+        <>
+          <DefaultCamera />
+          {createPortal(<PortalProbe />, container)}
+        </>,
+      ),
+    )
+    expect(portalState.camera).toBe(camera)
+
+    await act(async () => parentStore.setState({ controls }))
+    expect(portalState.controls).toBe(controls)
+
+    await act(async () => parentStore.getState().advance(1000))
+    expect(frameState.camera).toBe(camera)
+    expect(frameState.controls).toBe(controls)
+  })
+
+  it('keeps fields the portal owns when the parent changes them', async () => {
+    const container = new THREE.Group()
+    const camera = new THREE.PerspectiveCamera()
+    const controls = new THREE.EventDispatcher()
+    let portalState: RootState = null!
+
+    function PortalProbe() {
+      portalState = useThree()
+      return null
+    }
+
+    // The camera comes from the state option, the controls are set from inside the portal
+    const parentStore: RootStore = await act(async () =>
+      root.render(createPortal(<PortalProbe />, container, { camera })),
+    )
+    await act(async () => portalState.set({ controls }))
+
+    // The parent using the same controls for a while doesn't make them inherited
+    await act(async () => parentStore.setState({ controls }))
+    await act(async () =>
+      parentStore.setState({
+        scene: new THREE.Scene(),
+        camera: new THREE.PerspectiveCamera(),
+        controls: new THREE.EventDispatcher(),
+      }),
+    )
+
+    expect(portalState.scene).toBe(container)
+    expect(portalState.camera).toBe(camera)
+    expect(portalState.controls).toBe(controls)
+  })
+
+  it('follows the parent again after the portal restores the value it inherited', async () => {
+    const container = new THREE.Group()
+    let portalState: RootState = null!
+
+    function PortalProbe() {
+      portalState = useThree()
+      return null
+    }
+
+    const parentStore: RootStore = await act(async () => root.render(createPortal(<PortalProbe />, container)))
+    const inheritedCamera = portalState.camera
+    const camera = new THREE.PerspectiveCamera()
+
+    // Like a drei camera with makeDefault inside the portal, which restores the previous camera on unmount
+    await act(async () => portalState.set({ camera: new THREE.PerspectiveCamera() }))
+    await act(async () => parentStore.setState({ camera: new THREE.PerspectiveCamera() }))
+    await act(async () => portalState.set({ camera: inheritedCamera }))
+    await act(async () => parentStore.setState({ camera }))
+
+    expect(portalState.camera).toBe(camera)
+  })
+
   testActivity('preserves portal state and catches up after Activity hide/show', async () => {
     const container = new THREE.Group()
     let portalState: RootState = null!
