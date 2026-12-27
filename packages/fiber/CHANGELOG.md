@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Features
+
+- Share named material instances within a Canvas using the `reuse` prop (#3894).
+
 ### Bug Fixes
 
 - A parent that captured the pointer is called once per event while one of its children is hit, not a second time with the stale `pointerdown` intersection (#4080).

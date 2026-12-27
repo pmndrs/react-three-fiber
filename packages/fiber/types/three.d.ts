@@ -95,7 +95,8 @@ export type ElementProps<T extends ConstructorRepresentation, P = InstanceType<T
 >
 
 export type ThreeElement<T extends ConstructorRepresentation> = Mutable<
-  Overwrite<ElementProps<T>, Omit<InstanceProps<InstanceType<T>, T>, 'object'>>
+  Overwrite<ElementProps<T>, Omit<InstanceProps<InstanceType<T>, T>, 'object'>> &
+    (InstanceType<T> extends THREE.Material ? { reuse?: boolean } : {})
 >
 
 /**

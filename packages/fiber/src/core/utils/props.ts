@@ -245,7 +245,7 @@ export function diffProps<T = any>(instance: Instance<T>, newProps: Instance<T>[
   // Sort through props
   for (const prop in newProps) {
     // Skip reserved keys
-    if (RESERVED_PROPS.includes(prop)) continue
+    if (RESERVED_PROPS.includes(prop) || (prop === 'reuse' && (instance.object as any).isMaterial)) continue
     // Skip if props match
     if (is.equ(newProps[prop], instance.props[prop])) continue
 
@@ -260,7 +260,13 @@ export function diffProps<T = any>(instance: Instance<T>, newProps: Instance<T>[
 
   // Reset removed props for HMR
   for (const prop in instance.props) {
-    if (RESERVED_PROPS.includes(prop) || newProps.hasOwnProperty(prop)) continue
+    if (
+      RESERVED_PROPS.includes(prop) ||
+      (prop === 'reuse' && (instance.object as any).isMaterial) ||
+      newProps.hasOwnProperty(prop)
+    ) {
+      continue
+    }
 
     const { root, key } = resolve(instance.object, prop)
 
@@ -300,7 +306,7 @@ export function applyProps<T = any>(object: Instance<T>['object'], props: Instan
     const value = props[prop]
 
     // Don't mutate reserved keys
-    if (RESERVED_PROPS.includes(prop)) continue
+    if (RESERVED_PROPS.includes(prop) || (prop === 'reuse' && (object as any).isMaterial)) continue
 
     // `onUpdate` was an R3F hook (called after every prop update) until v10 and is now an ordinary
     // prop, assigned by name like any other. The notice fires wherever it is used, not only where
