@@ -67,7 +67,7 @@ export function isReusableMaterial(instance: Instance): boolean {
 
 export function validateMaterialUpdate(instance: Instance, props: Instance['props']): void {
   const entry = entries.get(instance)
-  if (entry?.owner !== instance && props.reuse && props.name === instance.props.name) {
+  if (entry && entry.owner !== instance && props.reuse && props.name === instance.props.name) {
     validateReference(props, materialName(props))
   }
   if (

@@ -128,6 +128,58 @@ describe('reusable materials', () => {
     expect(a.current).not.toBe(b.current)
   })
 
+  it('enables reuse on an ordinary material and shares it afterwards', async () => {
+    const owner = React.createRef<THREE.MeshBasicMaterial>()
+    const consumer = React.createRef<THREE.MeshBasicMaterial>()
+    const ownerMesh = React.createRef<THREE.Mesh>()
+    const consumerMesh = React.createRef<THREE.Mesh>()
+    const scene = (reuse: boolean, showConsumer: boolean) => (
+      <>
+        <mesh ref={ownerMesh}>
+          <meshBasicMaterial name="metal" color="red" reuse={reuse} ref={owner} />
+        </mesh>
+        {showConsumer && (
+          <mesh ref={consumerMesh}>
+            <meshBasicMaterial name="metal" reuse ref={consumer} />
+          </mesh>
+        )}
+      </>
+    )
+    await act(async () => root.render(scene(false, false)))
+    const ordinary = owner.current!
+    await act(async () => root.render(scene(true, false)))
+    const shared = owner.current!
+    expect(shared).not.toBe(ordinary)
+    expect(shared.color.getHexString()).toBe('ff0000')
+    expect(ownerMesh.current?.material).toBe(shared)
+    const dispose = vi.spyOn(shared, 'dispose')
+    await act(async () => root.render(scene(true, true)))
+    expect(consumer.current).toBe(shared)
+    expect(consumerMesh.current?.material).toBe(shared)
+    await act(async () => root.render(null))
+    expect(dispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects conflicting props when an ordinary material joins an owned reusable name', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const scene = (reuse: boolean) => (
+      <>
+        <mesh>
+          <meshBasicMaterial reuse name="metal" color="red" />
+        </mesh>
+        <mesh>
+          <meshBasicMaterial name="metal" color="blue" reuse={reuse} />
+        </mesh>
+      </>
+    )
+    try {
+      await act(async () => root.render(scene(false)))
+      await expect(async () => await act(async () => root.render(scene(true)))).rejects.toThrow('is a reference')
+    } finally {
+      log.mockRestore()
+    }
+  })
+
   it('rebinds an attachment when its name changes without disposing other consumers', async () => {
     const a = React.createRef<THREE.MeshBasicMaterial>()
     const b = React.createRef<THREE.MeshBasicMaterial>()
