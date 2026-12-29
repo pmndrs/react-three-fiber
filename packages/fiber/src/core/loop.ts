@@ -109,18 +109,16 @@ export function loop(timestamp: number): void {
   }
   useFrameInProgress = false
 
-  // Run after-effects
+  // Release the pending frame before callbacks can request a new one.
+  if (repeat === 0) {
+    running = false
+    cancelAnimationFrame(frame)
+  }
+
   flushGlobalEffects('after', timestamp)
 
-  // Stop the loop if nothing invalidates it
-  if (repeat === 0) {
-    // Tail call effects, they are called when rendering stops
-    flushGlobalEffects('tail', timestamp)
-
-    // Flag end of operation
-    running = false
-    return cancelAnimationFrame(frame)
-  }
+  // An after-effect may have restarted the loop.
+  if (!running) flushGlobalEffects('tail', timestamp)
 }
 
 /**

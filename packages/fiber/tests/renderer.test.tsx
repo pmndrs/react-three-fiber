@@ -3,6 +3,8 @@ import { act } from 'react'
 import * as THREE from 'three'
 import * as ReactDOMClient from 'react-dom/client'
 import {
+  addAfterEffect,
+  addTail,
   ReconcilerRoot,
   createRoot,
   extend,
@@ -1639,6 +1641,33 @@ describe('renderer', () => {
     await act(async () => root.render(null))
 
     expect(dispose).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['addAfterEffect', addAfterEffect],
+    ['addTail', addTail],
+  ] as const)('renders a demand frame requested from %s', async (_, subscribe) => {
+    const store = await act(async () => (await root.configure({ frameloop: 'demand' })).render(<group />))
+    const { gl, invalidate } = store.getState()
+    const render = jest.spyOn(gl, 'render')
+    const tail = jest.fn()
+    const removeTail = addTail(tail)
+    const unsubscribe = subscribe(() => {
+      unsubscribe()
+      invalidate()
+    })
+
+    try {
+      invalidate()
+      // Wait for the initial frame, the requested frame and one idle tick.
+      for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+      expect(render).toHaveBeenCalledTimes(2)
+      expect(tail).toHaveBeenCalledTimes(subscribe === addTail ? 2 : 1)
+    } finally {
+      unsubscribe()
+      removeTail()
+      render.mockRestore()
+    }
   })
 
   it('should request a frame when an object is removed', async () => {
