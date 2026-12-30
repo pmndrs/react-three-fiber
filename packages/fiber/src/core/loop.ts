@@ -104,7 +104,9 @@ export function loop(timestamp: number): void {
       (state.frameloop === 'always' || state.internal.frames > 0) &&
       !state.gl.xr?.isPresenting
     ) {
-      repeat += update(timestamp, state)
+      // A frame callback can also change repeat by invalidating an earlier root.
+      const remainingFrames = update(timestamp, state)
+      repeat += remainingFrames
     }
   }
   useFrameInProgress = false
@@ -144,6 +146,8 @@ export function invalidate(state?: RootState, frames = 1): void {
       state.internal.frames = 1
     }
   }
+
+  if (useFrameInProgress) repeat++
 
   // If the render-loop isn't active, start it
   if (!running) {

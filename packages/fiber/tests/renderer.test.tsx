@@ -9,6 +9,7 @@ import {
   ThreeElement,
   ThreeElements,
   flushSync,
+  useFrame,
   useThree,
   unmountComponentAtNode,
   _roots,
@@ -1651,6 +1652,33 @@ describe('renderer', () => {
 
     await act(async () => root.render(null))
     expect(invalidate).toHaveBeenCalled()
+  })
+
+  it('renders a demand root when a later root invalidates it in useFrame', async () => {
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const target = await act(async () => (await root.configure({ frameloop: 'demand' })).render(<group />))
+    await nextFrame()
+    expect(target.getState().internal.frames).toBe(0)
+
+    const { gl, invalidate } = target.getState()
+    const render = jest.spyOn(gl, 'render')
+    const source = createRoot(document.createElement('canvas'))
+
+    function InvalidateTarget() {
+      useFrame(() => invalidate())
+      return null
+    }
+
+    try {
+      await act(async () => (await source.configure({ frameloop: 'demand' })).render(<InvalidateTarget />))
+      // The target has already been visited when the source requests a frame.
+      await nextFrame()
+      await nextFrame()
+      expect(render).toHaveBeenCalled()
+    } finally {
+      render.mockRestore()
+      await act(async () => source.unmount())
+    }
   })
 
   it('should apply args changes when followed by an unchanged memoized sibling', async () => {
