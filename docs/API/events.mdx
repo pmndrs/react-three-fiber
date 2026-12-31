@@ -8,7 +8,7 @@ nav: 7
 
 Additionally, there's a special `onUpdate` that is called every time the object gets fresh props, which is good for things like `self => (self.verticesNeedUpdate = true)`.
 
-Also notice the `onPointerMissed` on the canvas element, which fires on clicks that haven't hit _any_ meshes.
+An object's `onPointerMissed` fires once per missed click, even when the click bubbles through several objects. The `onPointerMissed` on the canvas element fires only on clicks that haven't hit _any_ meshes.
 
 ```jsx
 <mesh

@@ -129,6 +129,32 @@ describe('events', () => {
     expect(handleMissed).not.toHaveBeenCalled()
   })
 
+  it('notifies missed objects once before a click bubbles', async () => {
+    const events: string[] = []
+
+    await act(async () => {
+      render(
+        <Canvas>
+          <group onPointerMissed={(e) => events.push(`miss:${e.type}`)} />
+          <group onClick={() => events.push('parent')}>
+            <mesh onWheel={() => events.push('wheel')} onClick={() => events.push('child')}>
+              <boxGeometry args={[2, 2]} />
+              <meshBasicMaterial />
+            </mesh>
+          </group>
+        </Canvas>,
+      )
+    })
+
+    for (const event of [new WheelEvent('wheel'), new PointerEvent('pointerdown'), new MouseEvent('click')]) {
+      Object.defineProperty(event, 'offsetX', { value: 577 })
+      Object.defineProperty(event, 'offsetY', { value: 480 })
+      fireEvent(getContainer(), event)
+    }
+
+    expect(events).toEqual(['wheel', 'miss:click', 'child', 'parent'])
+  })
+
   it('can handle onPointerMissed on Canvas', async () => {
     const handleMissed = jest.fn()
 
