@@ -54,30 +54,38 @@ export function flushGlobalEffects(type: GlobalEffectType, timestamp: number): v
   }
 }
 
+// A nested advance can update another root before the current frame is consumed.
+const rootsInProgress: RootState['internal'][] = []
+
 function update(timestamp: number, state: RootState, frame?: XRFrame) {
-  // Run local effects
-  let delta = state.clock.getDelta()
+  rootsInProgress.push(state.internal)
+  try {
+    // Run local effects
+    let delta = state.clock.getDelta()
 
-  // In frameloop='never' mode, clock times are updated using the provided timestamp
-  if (state.frameloop === 'never' && typeof timestamp === 'number') {
-    delta = timestamp - state.clock.elapsedTime
-    state.clock.oldTime = state.clock.elapsedTime
-    state.clock.elapsedTime = timestamp
+    // In frameloop='never' mode, clock times are updated using the provided timestamp
+    if (state.frameloop === 'never' && typeof timestamp === 'number') {
+      delta = timestamp - state.clock.elapsedTime
+      state.clock.oldTime = state.clock.elapsedTime
+      state.clock.elapsedTime = timestamp
+    }
+
+    // Call subscribers (useFrame)
+    const subscribers = state.internal.subscribers
+    for (let i = 0; i < subscribers.length; i++) {
+      const subscription = subscribers[i]
+      subscription.ref.current(subscription.store.getState(), delta, frame)
+    }
+
+    // Render content
+    if (!state.internal.priority && state.gl.render) state.gl.render(state.scene, state.camera)
+
+    // Decrease frame count
+    state.internal.frames = Math.max(0, state.internal.frames - 1)
+    return state.frameloop === 'always' ? 1 : state.internal.frames
+  } finally {
+    rootsInProgress.pop()
   }
-
-  // Call subscribers (useFrame)
-  const subscribers = state.internal.subscribers
-  for (let i = 0; i < subscribers.length; i++) {
-    const subscription = subscribers[i]
-    subscription.ref.current(subscription.store.getState(), delta, frame)
-  }
-
-  // Render content
-  if (!state.internal.priority && state.gl.render) state.gl.render(state.scene, state.camera)
-
-  // Decrease frame count
-  state.internal.frames = Math.max(0, state.internal.frames - 1)
-  return state.frameloop === 'always' ? 1 : state.internal.frames
 }
 
 let running = false
@@ -104,7 +112,9 @@ export function loop(timestamp: number): void {
       (state.frameloop === 'always' || state.internal.frames > 0) &&
       !state.gl.xr?.isPresenting
     ) {
-      repeat += update(timestamp, state)
+      // A frame callback can also change repeat by invalidating an earlier root.
+      const remainingFrames = update(timestamp, state)
+      repeat += remainingFrames
     }
   }
   useFrameInProgress = false
@@ -136,14 +146,16 @@ export function invalidate(state?: RootState, frames = 1): void {
     // Increase frames, do not go higher than 60
     state.internal.frames = Math.min(60, state.internal.frames + frames)
   } else {
-    if (useFrameInProgress) {
-      //called from within a useFrame, it means the user wants an additional frame
+    if (useFrameInProgress && rootsInProgress.includes(state.internal)) {
+      // This root will consume a frame in update, so keep one more for the next frame.
       state.internal.frames = 2
     } else {
       //the user needs a new frame, no need to increment further than 1
       state.internal.frames = 1
     }
   }
+
+  if (useFrameInProgress) repeat++
 
   // If the render-loop isn't active, start it
   if (!running) {

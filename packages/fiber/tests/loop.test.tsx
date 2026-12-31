@@ -42,4 +42,44 @@ describe('frame loop subscribers', () => {
     await act(async () => first.unmount())
     await act(async () => second.unmount())
   })
+
+  it('preserves self-invalidation when a subscriber advances another demand root', async () => {
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const first = createRoot(document.createElement('canvas'))
+    const second = createRoot(document.createElement('canvas'))
+    const onFrame = jest.fn()
+    let invalidateSelf = false
+
+    function Second() {
+      useFrame((state) => {
+        onFrame()
+        if (invalidateSelf) {
+          invalidateSelf = false
+          state.invalidate()
+        }
+      })
+      return null
+    }
+
+    try {
+      const store = await act(async () => (await second.configure({ frameloop: 'demand' })).render(<Second />))
+      await nextFrame()
+      onFrame.mockClear()
+      invalidateSelf = true
+
+      function First() {
+        useFrame(() => store.getState().advance(performance.now(), false))
+        return null
+      }
+
+      await act(async () => (await first.configure({ frameloop: 'demand' })).render(<First />))
+      await nextFrame()
+      await nextFrame()
+      await nextFrame()
+      expect(onFrame).toHaveBeenCalledTimes(2)
+    } finally {
+      await act(async () => first.unmount())
+      await act(async () => second.unmount())
+    }
+  })
 })
