@@ -485,6 +485,7 @@ export function createEvents(store: RootStore) {
       // Take care of unhover
       if (isPointerMove) cancelPointer(hits)
 
+      let notifiedMisses = false
       function onIntersect(data: ThreeEvent<DomEvent>) {
         const eventObject = data.eventObject
         const instance = (eventObject as Instance<THREE.Object3D>['object']).__r3f
@@ -526,30 +527,17 @@ export function createEvents(store: RootStore) {
           }
           // Call mouse move
           handlers.onPointerMove?.(data as ThreeEvent<PointerEvent>)
-        } else {
-          // All other events ...
-          const handler = handlers[name as keyof EventHandlers] as (event: ThreeEvent<PointerEvent>) => void
-          if (handler) {
-            // Forward all events back to their respective handlers with the exception of click events,
-            // which must use the initial target
-            if (!isClickEvent || internal.initialHits.includes(eventObject)) {
-              // Missed events have to come first
-              pointerMissed(
-                event,
-                internal.interaction.filter((object) => !internal.initialHits.includes(object)),
-              )
-              // Now call the handler
-              handler(data as ThreeEvent<PointerEvent>)
-            }
-          } else {
-            // Trigger onPointerMissed on all elements that have pointer over/out handlers, but not click and weren't hit
-            if (isClickEvent && internal.initialHits.includes(eventObject)) {
-              pointerMissed(
-                event,
-                internal.interaction.filter((object) => !internal.initialHits.includes(object)),
-              )
-            }
+        } else if (!isClickEvent || internal.initialHits.includes(eventObject)) {
+          // Notify missed objects before the first click handler, even if this hit only handles hover.
+          if (isClickEvent && !notifiedMisses) {
+            notifiedMisses = true
+            pointerMissed(
+              event,
+              internal.interaction.filter((object) => !internal.initialHits.includes(object)),
+            )
           }
+          const handler = handlers[name as keyof EventHandlers] as (event: ThreeEvent<PointerEvent>) => void
+          handler?.(data as ThreeEvent<PointerEvent>)
         }
       }
 
