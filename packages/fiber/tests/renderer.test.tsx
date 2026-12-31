@@ -1674,11 +1674,34 @@ describe('renderer', () => {
       // The target has already been visited when the source requests a frame.
       await nextFrame()
       await nextFrame()
-      expect(render).toHaveBeenCalled()
+      await nextFrame()
+      expect(render).toHaveBeenCalledTimes(1)
     } finally {
       render.mockRestore()
       await act(async () => source.unmount())
     }
+  })
+
+  it('preserves a self-invalidated demand frame after a store update', async () => {
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const onFrame = jest.fn()
+
+    function InvalidateSelf() {
+      useFrame((state) => {
+        onFrame()
+        if (onFrame.mock.calls.length === 1) {
+          state.set({ frameloop: 'demand' })
+          state.invalidate()
+        }
+      })
+      return null
+    }
+
+    await act(async () => (await root.configure({ frameloop: 'demand' })).render(<InvalidateSelf />))
+    await nextFrame()
+    await nextFrame()
+    await nextFrame()
+    expect(onFrame).toHaveBeenCalledTimes(2)
   })
 
   it('should apply args changes when followed by an unchanged memoized sibling', async () => {
